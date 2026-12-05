@@ -1,0 +1,13 @@
+.env
+__pycache__/
+*.pyc
+*.db
+.venv/
+results/*.csv
+
+# macOS / Office
+.DS_Store
+~$*
+
+# Báo cáo Word có thông tin cá nhân (họ tên, MSSV) – không đưa lên git
+docs/*.docx

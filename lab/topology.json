@@ -1,0 +1,51 @@
+{
+  "_note": "Mô hình GIẢ LẬP 3 khu vực Nha Trang – Ninh Hòa – Vạn Giã. Địa điểm/toạ độ gần đúng, chỉ để minh hoạ; không phải sơ đồ mạng thực tế. Đấu nối phải khớp docker-compose.yml.",
+  "region": {
+    "name": "VNPT Khánh Hòa (giả lập)",
+    "center": [12.50, 109.20], "zoom": 10,
+    "stations": [
+      {"name": "Nha Trang", "center": [12.285, 109.195], "zoom": 12},
+      {"name": "Ninh Hòa",  "center": [12.525, 109.180], "zoom": 12},
+      {"name": "Vạn Giã",   "center": [12.760, 109.290], "zoom": 11.5}
+    ]
+  },
+  "devices": [
+    {"host": "core-nt01", "ip": "172.30.0.101", "role": "Core Router (IP/MPLS)", "layer": "core", "icon": "router", "area": "Nha Trang",
+     "site": "Trụ sở VNPT Khánh Hòa", "address": "50 Lê Thánh Tôn, phường Nha Trang", "lat": 12.2433, "lon": 109.1937},
+
+    {"host": "agg-nt01", "ip": "172.30.0.111", "role": "Aggregation Switch (MAN-E)", "layer": "agg", "icon": "switch", "area": "Nha Trang",
+     "site": "POP Nha Trang", "address": "01 Hùng Vương, phường Nha Trang", "lat": 12.2372, "lon": 109.1962, "label_side": "left"},
+    {"host": "olt-nt01", "ip": "172.30.0.112", "role": "OLT GPON", "layer": "access", "icon": "olt", "area": "Nha Trang", "onu_total": 128,
+     "site": "Trạm OLT Nha Trang", "address": "44 Điện Biên Phủ, Nha Trang", "lat": 12.2640, "lon": 109.1890},
+    {"host": "asw-vl01", "ip": "172.30.0.113", "role": "Access Switch", "layer": "access", "icon": "access", "area": "Nha Trang",
+     "site": "Trạm lân cận Vĩnh Lương", "address": "Khu vực Vĩnh Lương, Nha Trang", "lat": 12.3360, "lon": 109.2010},
+
+    {"host": "agg-nh01", "ip": "172.30.0.121", "role": "Aggregation Switch (MAN-E)", "layer": "agg", "icon": "switch", "area": "Ninh Hòa",
+     "site": "POP Ninh Hòa", "address": "Trung tâm Ninh Hòa", "lat": 12.4920, "lon": 109.1260, "label_side": "left"},
+    {"host": "olt-nh01", "ip": "172.30.0.122", "role": "OLT GPON", "layer": "access", "icon": "olt", "area": "Ninh Hòa", "onu_total": 96,
+     "site": "Trạm OLT Ninh Hòa", "address": "Khu vực Ninh Đa, Ninh Hòa", "lat": 12.5200, "lon": 109.1330},
+    {"host": "asw-nd01", "ip": "172.30.0.123", "role": "Access Switch", "layer": "access", "icon": "access", "area": "Ninh Hòa",
+     "site": "Trạm lân cận Ninh Diêm", "address": "Khu vực Ninh Diêm, Ninh Hòa", "lat": 12.5530, "lon": 109.2350},
+    {"host": "bts-nh01", "ip": "172.30.0.124", "role": "Trạm BTS 4G/5G (vô tuyến)", "layer": "access", "icon": "bts", "area": "Ninh Hòa",
+     "site": "Trạm BTS Ninh Hòa", "address": "Khu vực Ninh Hiệp, Ninh Hòa", "lat": 12.4990, "lon": 109.1650},
+
+    {"host": "agg-vg01", "ip": "172.30.0.131", "role": "Aggregation Switch (MAN-E)", "layer": "agg", "icon": "switch", "area": "Vạn Giã",
+     "site": "POP Vạn Giã", "address": "Thị trấn Vạn Giã, Vạn Ninh", "lat": 12.6960, "lon": 109.2270, "label_side": "left"},
+    {"host": "olt-vg01", "ip": "172.30.0.132", "role": "OLT GPON", "layer": "access", "icon": "olt", "area": "Vạn Giã", "onu_total": 64,
+     "site": "Trạm OLT Vạn Giã", "address": "Khu vực Vạn Thắng, Vạn Ninh", "lat": 12.7300, "lon": 109.2200},
+    {"host": "asw-dl01", "ip": "172.30.0.133", "role": "Access Switch", "layer": "access", "icon": "access", "area": "Vạn Giã",
+     "site": "Trạm lân cận Đại Lãnh", "address": "Khu vực Đại Lãnh, Vạn Ninh", "lat": 12.8240, "lon": 109.3620}
+  ],
+  "links": [
+    {"id": "core-nt",  "name": "Core ↔ POP Nha Trang",     "a": "core-nt01", "a_if": "eth1", "b": "agg-nt01", "b_if": "eth1", "capacity": 100000000},
+    {"id": "core-nh",  "name": "Core ↔ POP Ninh Hòa",      "a": "core-nt01", "a_if": "eth2", "b": "agg-nh01", "b_if": "eth1", "capacity": 100000000},
+    {"id": "nh-vg",    "name": "Ninh Hòa ↔ Vạn Giã",       "a": "agg-nh01",  "a_if": "eth4", "b": "agg-vg01", "b_if": "eth1", "capacity": 100000000},
+    {"id": "nt-olt",   "name": "POP Nha Trang ↔ OLT",      "a": "agg-nt01",  "a_if": "eth2", "b": "olt-nt01", "b_if": "eth1", "capacity": 100000000},
+    {"id": "nt-vl",    "name": "Nha Trang ↔ Vĩnh Lương",   "a": "agg-nt01",  "a_if": "eth3", "b": "asw-vl01", "b_if": "eth1", "capacity": 100000000},
+    {"id": "nh-olt",   "name": "POP Ninh Hòa ↔ OLT",       "a": "agg-nh01",  "a_if": "eth2", "b": "olt-nh01", "b_if": "eth1", "capacity": 100000000},
+    {"id": "nh-nd",    "name": "Ninh Hòa ↔ Ninh Diêm",     "a": "agg-nh01",  "a_if": "eth3", "b": "asw-nd01", "b_if": "eth1", "capacity": 100000000},
+    {"id": "vg-olt",   "name": "POP Vạn Giã ↔ OLT",        "a": "agg-vg01",  "a_if": "eth2", "b": "olt-vg01", "b_if": "eth1", "capacity": 100000000},
+    {"id": "vg-dl",    "name": "Vạn Giã ↔ Đại Lãnh",       "a": "agg-vg01",  "a_if": "eth3", "b": "asw-dl01", "b_if": "eth1", "capacity": 100000000},
+    {"id": "nh-bts",   "name": "POP Ninh Hòa ↔ BTS",       "a": "agg-nh01",  "a_if": "eth5", "b": "bts-nh01", "b_if": "eth1", "capacity": 100000000}
+  ]
+}

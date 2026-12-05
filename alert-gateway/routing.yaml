@@ -1,0 +1,31 @@
+# Ma trận mức độ cảnh báo – kênh gửi (mục 4.2.4 của đề tài)
+# Mức Zabbix (NSEVERITY) -> mức NetGuard
+levels:
+  5: CRITICAL   # Disaster
+  4: MAJOR      # High
+  3: MINOR      # Average
+  2: WARNING    # Warning
+  1: INFO       # Information
+  0: INFO       # Not classified
+
+channels:
+  CRITICAL: [sms, telegram, email]
+  MAJOR:    [telegram, email]
+  MINOR:    [telegram, email]
+  WARNING:  [email]
+  INFO:     []
+
+# Đứt cổng nối tới trạm khác (cổng DOWN làm mất kết nối thiết bị phía sau):
+# gửi thêm các kênh này cho người quản lý, cả lúc sự cố lẫn lúc đã khắc phục.
+# SMS đi tới các số trong SMS_TO (.env, nhiều số cách nhau dấu phẩy).
+link_down_extra: [sms]
+
+# Leo thang (escalation): sự cố chưa được xác nhận (ACK) sau N phút -> gửi cho trưởng ca
+escalation: [sms, telegram]
+
+# Chống nhiễu cảnh báo (mục 5.1.2)
+correlation:
+  flap_window_seconds: 600   # trong 10 phút
+  flap_max_problems: 3       # cùng host+trigger lặp >3 lần => coi là flapping, ngưng gửi
+  storm_window_seconds: 60   # trong 60 giây
+  storm_threshold: 10        # >10 sự cố mới => alarm storm, gom thành 1 tin tổng hợp

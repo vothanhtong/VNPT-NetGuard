@@ -1,0 +1,567 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VNPT-NetGuard · NOC Dashboard</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  :root{
+    --bg:#0b1220; --panel:#111a2e; --panel2:#16213a; --line:#24314f; --text:#e6ecf7; --muted:#8a97b3;
+    --ok:#22c55e; --warn:#eab308; --avg:#f97316; --high:#ef4444; --dis:#dc2626; --info:#38bdf8; --accent:#3b82f6;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  header{display:flex;align-items:center;gap:20px;padding:14px 22px;border-bottom:1px solid var(--line);background:#0d1527;position:sticky;top:0;z-index:5}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;white-space:nowrap}
+  .brand .logo{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#2563eb,#06b6d4);display:grid;place-items:center;font-size:16px}
+  .brand small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+  .kpis{display:flex;gap:10px;flex:1;flex-wrap:wrap}
+  .kpi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 14px;min-width:120px}
+  .kpi b{display:block;font-size:22px;line-height:1.2;font-variant-numeric:tabular-nums}
+  .kpi span{color:var(--muted);font-size:12px}
+  .kpi.bad{border-color:var(--high);background:#2a1216}.kpi.bad b{color:#ff8a8a}
+  .kpi.good b{color:var(--ok)}
+  .right{display:flex;align-items:center;gap:12px;white-space:nowrap}
+  #clock{font-variant-numeric:tabular-nums;font-size:20px;font-weight:600}
+  .btn{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer;font:inherit}
+  .btn.on{border-color:var(--accent);color:#93c5fd}
+  .live{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:12px}
+  .live i{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 rgba(34,197,94,.7);animation:ping 2s infinite}
+  .live.err i{background:var(--high)}
+  @keyframes ping{70%{box-shadow:0 0 0 8px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
+
+  #banner{display:none;margin:14px 22px 0;padding:12px 16px;border-radius:10px;background:#3b0d12;border:1px solid var(--high);font-size:15px;animation:flash 1s 3}
+  #banner.ok{background:#0d2b1a;border-color:var(--ok)}
+  @keyframes flash{50%{filter:brightness(1.6)}}
+
+  main{display:grid;grid-template-columns:3fr 2fr;gap:16px;padding:16px 22px 28px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;min-width:0}
+  .panel h2{margin:0 0 10px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);display:flex;justify-content:space-between;align-items:center}
+  .span2{grid-column:span 2}
+
+  /* Topology */
+  .node rect.box{fill:var(--panel2);stroke-width:2.5}
+  .node text{fill:var(--text)}
+  .node .sub{fill:var(--muted);font-size:12px}
+  .node.down rect.box{fill:#3a1014;animation:pulse 1.2s infinite}
+  @keyframes pulse{50%{fill:#5c1419}}
+  .link{stroke-width:6;fill:none;stroke-linecap:round}
+  .link.up{stroke:#1e7a46}
+  .link.down{stroke:var(--high);stroke-dasharray:10 10}
+  .flow{stroke-width:3;fill:none;stroke:#7dd3fc;stroke-dasharray:4 14;animation:flow linear infinite}
+  @keyframes flow{to{stroke-dashoffset:-180}}
+  .mgmt{stroke:#3b4a6b;stroke-width:1.5;stroke-dasharray:4 5;fill:none}
+  .lbl{fill:#cbd5e1;font-size:12px}
+  .port{fill:var(--muted);font-size:11px}
+
+  /* Devices */
+  .devices{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}
+  .dev{background:var(--panel2);border:2px solid var(--line);border-radius:12px;padding:12px 14px}
+  .dev header{all:unset;display:flex;justify-content:space-between;align-items:center}
+  .dev h3{margin:0;font-size:17px}
+  .dev .role{color:var(--muted);font-size:12px}
+  .badge{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;letter-spacing:.03em;white-space:nowrap}
+  .gauges{display:flex;gap:16px;align-items:center;margin:10px 0 6px}
+  .gauge{position:relative;width:86px;height:86px}
+  .gauge svg{transform:rotate(-90deg)}
+  .gauge .v{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font-weight:700;font-size:18px;line-height:1.1}
+  .gauge .v small{display:block;font-size:11px;font-weight:400;color:var(--muted)}
+  .meta{font-size:12px;color:var(--muted);display:grid;gap:3px}
+  .meta b{color:var(--text);font-weight:600}
+  table{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
+  td,th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left}
+  th{color:var(--muted);font-weight:500}
+  .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:middle}
+  .spark{width:100%;height:36px;display:block;margin-top:6px}
+
+  /* Lists */
+  .list{display:flex;flex-direction:column;gap:8px;max-height:430px;overflow:auto}
+  .prob{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;padding:10px 12px;border-radius:10px;background:var(--panel2);border-left:5px solid}
+  .prob .t{font-weight:600}
+  .prob .s{grid-column:2;color:var(--muted);font-size:12px}
+  .empty{color:var(--muted);padding:24px 8px;text-align:center}
+  .empty.ok{color:var(--ok);font-size:15px}
+  .alert{padding:9px 12px;border-radius:10px;background:var(--panel2);border:1px solid var(--line)}
+  .alert .top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .alert .when{color:var(--muted);font-size:12px;margin-left:auto}
+  .alert .what{margin:4px 0 6px}
+  .chips{display:flex;gap:6px;flex-wrap:wrap}
+  .chip{font-size:11.5px;padding:2px 8px;border-radius:6px;background:#0f172a;border:1px solid var(--line)}
+  .chip.ok{border-color:#166534;color:#86efac}.chip.failed{border-color:#991b1b;color:#fca5a5}.chip.skipped{color:var(--muted)}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);text-transform:none;letter-spacing:0}
+  .legend i{display:inline-block;width:14px;height:3px;margin-right:5px;vertical-align:middle}
+  #traffic{width:100%;height:240px;display:block}
+  .axis{fill:var(--muted);font-size:11px}
+  .grid{stroke:#1e2a45}
+  footer{color:var(--muted);font-size:12px;padding:0 22px 20px}
+  footer a{color:#93c5fd}
+  /* ── Bảng sự cố lớn ── */
+  #incident{margin:14px 22px 0}
+  .allok{display:flex;align-items:center;gap:14px;padding:14px 20px;border-radius:14px;background:#0c2418;border:1px solid #166534;font-size:18px;font-weight:700;color:#86efac}
+  .allok small{font-weight:400;color:#8fbfa0;font-size:14px}
+  .inc{border-radius:16px;border:2px solid var(--high);background:linear-gradient(180deg,#2b0b10,#1a0d14);padding:16px 18px;animation:incglow 1.6s infinite}
+  @keyframes incglow{50%{box-shadow:0 0 0 6px rgba(239,68,68,.18),0 0 40px rgba(239,68,68,.25)}}
+  .inc-head{display:flex;align-items:center;gap:12px;font-size:22px;font-weight:800;color:#fecaca;margin-bottom:12px}
+  .inc-head .siren{font-size:30px;animation:blink 1s steps(2) infinite}
+  @keyframes blink{50%{opacity:.25}}
+  .inc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(460px,1fr));gap:12px}
+  .icard{display:grid;grid-template-columns:120px 1fr auto;gap:0 16px;align-items:center;background:#120a10;border-radius:12px;overflow:hidden;border:1px solid #4c1d24}
+  .icard .lv{align-self:stretch;display:flex;flex-direction:column;justify-content:center;align-items:center;font-weight:800;font-size:17px;color:#fff;padding:12px 6px;text-align:center}
+  .icard .lv small{font-weight:500;font-size:11px;opacity:.85}
+  .icard .host{font-size:30px;font-weight:800;line-height:1.1;margin-top:10px}
+  .icard .pname{font-size:16px;color:#fde2e2;margin:2px 0 6px}
+  .icard .info{font-size:12.5px;color:#c9a9b0;margin-bottom:10px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .icard .timer{font-size:34px;font-weight:800;font-variant-numeric:tabular-nums;color:#fca5a5;padding-right:16px;text-align:right}
+  .icard .timer small{display:block;font-size:11px;font-weight:500;color:#c9a9b0}
+  .ackbtn{background:#dc2626;color:#fff;border:0;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer;font:inherit;font-weight:700}
+  .ackbtn:hover{filter:brightness(1.15)}
+  .acked{color:#86efac;font-weight:700}
+
+  /* ── Đồng hồ tốc độ ── */
+  .speeds{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+  .scard{background:var(--panel2);border:2px solid var(--line);border-radius:12px;padding:8px 10px;transition:border-color .4s}
+  .scard.over{border-color:var(--high);box-shadow:0 0 18px rgba(239,68,68,.25)}
+  .scard.down{border-color:var(--high);opacity:.85}
+  .scard h3{margin:0 0 2px;font-size:12.5px;display:flex;justify-content:space-between;align-items:center;gap:6px;white-space:nowrap}
+  .scard h3 .badge{font-size:9.5px;padding:2px 6px}
+  .gpair{display:grid;grid-template-columns:1fr 1fr;gap:2px}
+  .sg{text-align:center}
+  .sg svg{width:100%;max-width:130px;height:auto}
+  .sg .val{font-size:16px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1;margin-top:-6px}
+  .sg .dir{color:var(--muted);font-size:10.5px;margin-top:2px}
+  .sg .ext{font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .needle{transition:transform 1.2s cubic-bezier(.3,1.4,.5,1);transform-origin:130px 130px}
+  .ubar{display:none}
+
+  /* ── Cửa sổ báo động ── */
+  #overlay{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:rgba(40,0,6,.82);backdrop-filter:blur(4px)}
+  #overlay.show{display:flex;animation:ovin .25s}
+  @keyframes ovin{from{opacity:0;transform:scale(1.04)}}
+  .ovbox{width:min(860px,92vw);border:3px solid #ef4444;border-radius:22px;background:#1a0509;padding:34px 40px;text-align:center;animation:incglow 1.2s infinite}
+  .ovbox .big{font-size:22px;font-weight:800;color:#fecaca;letter-spacing:.08em}
+  .ovbox .host{font-size:72px;font-weight:900;line-height:1.05;margin:14px 0 6px;color:#fff}
+  .ovbox .pname{font-size:22px;color:#fde2e2}
+  .ovbox .sent{margin:18px 0 24px;font-size:16px;color:#fca5a5}
+  .ovbox .btns{display:flex;gap:12px;justify-content:center}
+  .ovbox button{font:inherit;font-size:17px;font-weight:700;border-radius:12px;padding:12px 22px;cursor:pointer;border:0}
+  @media (max-width:1300px){.speeds{grid-template-columns:repeat(3,1fr)}}
+  @media (max-width:800px){.speeds{grid-template-columns:1fr}}
+  @media (max-width:1100px){main{grid-template-columns:1fr}.span2{grid-column:auto}.devices{grid-template-columns:1fr}}
+  /* ── Bản đồ ── */
+  #map{height:620px;border-radius:12px;overflow:hidden;background:#0b1220}
+  .leaflet-container{background:#0b1220;font:inherit}
+  .pin{display:flex;align-items:center;gap:6px;white-space:nowrap;pointer-events:auto}
+  .pdot{width:var(--s);height:var(--s);border-radius:50%;background:var(--c);border:3px solid #fff;box-shadow:0 0 0 3px rgba(0,0,0,.35),0 0 14px var(--c);
+        display:grid;place-items:center;font-size:11px;color:#0b1220;font-weight:900}
+  .pin.left{flex-direction:row-reverse;transform:translateX(calc(-100% + var(--s) + 6px))}
+  .pin.left .plabel{text-align:right}
+  #map.far .pin.minor .plabel{display:none}
+  .stations{display:flex;gap:8px;margin:0 0 10px}
+  .pin.alarm .pdot{animation:ripple 1.2s infinite}
+  @keyframes ripple{0%{box-shadow:0 0 0 0 var(--c),0 0 14px var(--c)}100%{box-shadow:0 0 0 22px transparent,0 0 14px var(--c)}}
+  .plabel{background:rgba(11,18,32,.88);border:1px solid var(--c);border-radius:7px;padding:2px 7px;color:#e6ecf7;font-size:12px;line-height:1.25}
+  .plabel small{display:block;color:#9fb0cc;font-size:10.5px}
+  .ltip{background:rgba(11,18,32,.88);border:1px solid #334155;color:#e6ecf7;font-size:11px;box-shadow:none;border-radius:6px;text-align:center}
+  .ltip:before{display:none}
+  .ltip.alarm{border-color:#ef4444;background:rgba(60,8,14,.92);font-size:12px}
+  .dark-tiles{filter:invert(1) hue-rotate(180deg) brightness(.82) contrast(.92) saturate(.55)}
+  .flowline{stroke-dasharray:4 16;animation:flow 2.5s linear infinite}
+  .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#111a2e;color:#e6ecf7;border:1px solid #24314f}
+  .pop{display:grid;gap:4px;font-size:12.5px}.pop .pt{font-weight:800;font-size:15px}
+  .leaflet-control-attribution{background:rgba(11,18,32,.7)!important;color:#8a97b3!important}.leaflet-control-attribution a{color:#93c5fd!important}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><div class="logo">🛰</div><div>VNPT-NetGuard NOC<small>Giám sát &amp; cảnh báo sự cố mạng</small></div></div>
+  <div class="kpis">
+    <div class="kpi" id="k-up"><b>–</b><span>Thiết bị hoạt động</span></div>
+    <div class="kpi" id="k-prob"><b>–</b><span>Sự cố đang mở</span></div>
+    <div class="kpi" id="k-sms"><b>–</b><span>📱 SMS hôm nay</span></div>
+    <div class="kpi" id="k-email"><b>–</b><span>✉️ Email hôm nay</span></div>
+    <div class="kpi" id="k-tg"><b>–</b><span>✈️ Telegram hôm nay</span></div>
+    <div class="kpi" id="k-mttr"><b>–</b><span>MTTR trung bình</span></div>
+  </div>
+  <div class="right">
+    <button class="btn" id="sound" title="Phát âm báo khi có sự cố mới">🔕 Âm báo</button>
+    <span class="live" id="live"><i></i><span>LIVE</span></span>
+    <span id="clock">--:--:--</span>
+  </div>
+</header>
+
+<div id="banner"></div>
+<section id="incident"></section>
+
+<main>
+  <section class="panel span2">
+    <h2>📈 Lưu lượng chiều xuống các tuyến (15 phút)
+      <span class="legend" id="tlegend"></span>
+    </h2>
+    <svg id="traffic" viewBox="0 0 1200 240" preserveAspectRatio="none"></svg>
+  </section>
+
+  <section class="panel span2">
+    <h2>🗺 Bản đồ mạng lưới · VNPT Khánh Hòa <span class="legend"><span>Vị trí giả lập theo địa điểm VNPT Khánh Hòa · bấm vào điểm để xem chi tiết</span><span><i style="background:#16a34a"></i>Tuyến cáp tốt</span><span><i style="background:#f97316"></i>Quá tải</span><span><i style="background:var(--high)"></i>Đứt</span></span></h2>
+    <div id="stations" class="stations"></div>
+    <div id="map"></div>
+  </section>
+
+  <section class="panel span2">
+    <h2>⚡ Tốc độ truyền realtime
+      <span class="legend"><span><i style="background:#22c55e"></i>Bình thường</span><span><i style="background:#eab308"></i>Gần ngưỡng</span><span><i style="background:#ef4444"></i>Vượt ngưỡng</span><span>Thang 0–100 Mbps · ngưỡng 50 Mbps</span></span>
+    </h2>
+    <div class="speeds" id="speeds"></div>
+  </section>
+
+  <section class="panel span2">
+    <h2>Thiết bị · CPU · RAM · Interface</h2>
+    <div class="devices" id="devices"></div>
+  </section>
+
+  <section class="panel">
+    <h2>📨 Nhật ký gửi cảnh báo (SMS · Email · Telegram) <span id="chcfg" class="legend"></span></h2>
+    <div class="list" id="alerts" style="max-height:520px"></div>
+  </section>
+
+  <section class="panel">
+    <h2>🔴 Sự cố đang diễn ra <span id="pcount"></span></h2>
+    <div class="list" id="problems"></div>
+  </section>
+</main>
+<footer>Dữ liệu từ Zabbix API, tự cập nhật mỗi 5 giây · <a href="http://localhost:8080" target="_blank">Zabbix</a> · <a href="http://localhost:8025" target="_blank">Hộp thư (Mailpit)</a> · <a href="/alerts">Bảng phiếu sự cố</a> · <a href="/docs">API</a></footer>
+
+<div id="overlay"><div class="ovbox">
+  <div class="big">⚠ CẢNH BÁO SỰ CỐ <span id="ov-level"></span></div>
+  <div class="host" id="ov-host"></div>
+  <div class="pname" id="ov-name"></div>
+  <div class="sent" id="ov-sent"></div>
+  <div class="btns">
+    <button id="ov-ack" style="background:#dc2626;color:#fff">✔ Xác nhận xử lý (ACK)</button>
+    <button id="ov-close" style="background:#334155;color:#fff">Đóng</button>
+  </div>
+</div></div>
+
+<script>
+const SEV = {
+  0:{name:"BÌNH THƯỜNG",color:"var(--ok)",hex:"#22c55e"},
+  1:{name:"THÔNG TIN",color:"var(--info)",hex:"#38bdf8"},
+  2:{name:"WARNING",color:"var(--warn)",hex:"#eab308"},
+  3:{name:"MINOR",color:"var(--avg)",hex:"#f97316"},
+  4:{name:"MAJOR",color:"var(--high)",hex:"#ef4444"},
+  5:{name:"CRITICAL",color:"var(--dis)",hex:"#dc2626"},
+};
+const LEVEL_SEV = {CRITICAL:5, MAJOR:4, MINOR:3, WARNING:2, INFO:1};
+const CH = {sms:"📱 SMS", email:"✉️ Email", telegram:"✈️ Telegram", "telegram-storm":"🌩 Storm"};
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function bps(v){ v=+v||0; const u=["bps","Kbps","Mbps","Gbps"]; let i=0; while(v>=1000&&i<3){v/=1000;i++} return (i?v.toFixed(1):Math.round(v))+" "+u[i]; }
+function dur(s){ s=Math.max(0,Math.floor(s)); const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),x=s%60;
+  return d?`${d} ngày ${h} giờ`:h?`${h} giờ ${m} phút`:m?`${m} phút ${x} giây`:`${x} giây`; }
+function hhmm(ts){ return new Date(ts*1000).toLocaleTimeString("vi-VN",{hour12:false}); }
+function sevOfHost(h){ return h.status==="down" ? 5 : h.severity; }
+
+setInterval(()=>{$("#clock").textContent=new Date().toLocaleTimeString("vi-VN",{hour12:false})},1000);
+
+// ── Âm báo ─────────────────────────────
+let soundOn=false, actx=null;
+$("#sound").onclick=()=>{ soundOn=!soundOn; $("#sound").classList.toggle("on",soundOn);
+  $("#sound").textContent=soundOn?"🔔 Âm báo":"🔕 Âm báo"; if(soundOn){actx=actx||new AudioContext(); beep(880,.15);} };
+function beep(f=660,d=.25,times=1){ if(!soundOn||!actx) return;
+  for(let i=0;i<times;i++){ const o=actx.createOscillator(),g=actx.createGain(); o.frequency.value=f; o.type="square";
+    g.gain.value=.08; o.connect(g); g.connect(actx.destination); const t=actx.currentTime+i*(d+.12); o.start(t); o.stop(t+d);} }
+
+// ── Topology (sơ đồ logic, tự dàn theo lớp) ──
+const ICON = {router:"⛁", switch:"⇄", olt:"◉", access:"▤", bts:"Ψ"};
+const LAYER_NAME = {core:"Core", agg:"Aggregation", access:"Access (truy nhập)"};
+
+// ── Bản đồ địa lý (Leaflet + OpenStreetMap) ──
+let map=null; const MK={}, PL={}, FL={};
+function onuTxt(h){ return h.onu_total ? `ONU ${h.status==="down"?"?":h.onu_online??"–"}/${h.onu_total}` : ""; }
+function pinIcon(h){
+  const sv=sevOfHost(h), c=SEV[sv].hex, size=h.layer==="core"?26:h.layer==="agg"?22:18;
+  return L.divIcon({className:"", iconSize:null, iconAnchor:[size/2+3,size/2+3], html:
+    `<div class="pin ${h.status==="down"||sv>=4?"alarm":""} ${h.label_side==="left"?"left":""} ${h.layer==="access"&&!sv&&h.status!=="down"?"minor":""}" style="--c:${c};--s:${size}px"><span class="pdot">${ICON[h.icon]||""}</span>
+      <span class="plabel"><b>${esc(h.host)}</b><small>${esc(h.site)}${onuTxt(h)?" · "+onuTxt(h):""}</small></span></div>`});
+}
+function popupHtml(h){
+  const sv=sevOfHost(h), c=SEV[sv].hex, st=h.status==="down"?"MẤT KẾT NỐI":sv?SEV[sv].name:"HOẠT ĐỘNG";
+  return `<div class="pop"><div class="pt">${esc(h.host)} <span style="color:${c}">● ${st}</span></div>
+    <div>${esc(h.role)} · lớp ${LAYER_NAME[h.layer]||h.layer} · khu vực ${esc(h.area||"")}</div><div>📍 <b>${esc(h.site)}</b><br>${esc(h.address)}</div>
+    <div>IP quản lý: <b>${esc(h.ip)}</b> · Ping: <b>${h.status==="down"?"timeout":h.rtt_ms+" ms"}</b></div>
+    <div>CPU: <b>${h.cpu??"–"}%</b> · RAM: <b>${h.mem??"–"}%</b></div>
+    ${h.onu_total?`<div>Lớp GPON (OLT → splitter → ONT): <b>${onuTxt(h)}</b> thuê bao online</div>`:""}
+    <div style="color:#8a97b3;font-size:11px">Toạ độ: ${h.lat}, ${h.lon} (minh hoạ)</div></div>`;
+}
+function drawMap(d){
+  if(typeof L==="undefined"){ $("#map").innerHTML=`<div class="empty">Không tải được bản đồ (cần Internet để lấy nền bản đồ OpenStreetMap)</div>`; return; }
+  const H=Object.fromEntries(d.hosts.map(h=>[h.host,h]));
+  if(!map){
+    map=L.map("map",{scrollWheelZoom:false,zoomSnap:0.25}).setView(d.region.center||[12.28,109.12], d.region.zoom||10);
+    // Nền tối Esri (không cần API key) + lớp tên địa danh
+    const ESRI="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/";
+    L.tileLayer(ESRI+"World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+      {maxZoom:16,attribution:"Tiles &copy; Esri — Esri, HERE, Garmin, &copy; OpenStreetMap contributors"}).addTo(map);
+    L.tileLayer(ESRI+"World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}",{maxZoom:16,pane:"overlayPane",opacity:.9}).addTo(map);
+    for(const l of d.links){ const a=H[l.a], b=H[l.b], ll=[[a.lat,a.lon],[b.lat,b.lon]];
+      PL[l.id]=L.polyline(ll,{weight:6,opacity:.9}).addTo(map)
+        .bindTooltip("",{sticky:true,direction:"top",className:"ltip"});
+      FL[l.id]=L.polyline(ll,{weight:3,className:"flowline",interactive:false}).addTo(map); }
+    for(const h of d.hosts){ MK[h.host]=L.marker([h.lat,h.lon],{icon:pinIcon(h),riseOnHover:true}).addTo(map).bindPopup(""); }
+    map.fitBounds(L.latLngBounds(d.hosts.map(h=>[h.lat,h.lon])),{padding:[50,50]});
+    const all=map.getBounds();
+    const zcls=()=>$("#map").classList.toggle("far",map.getZoom()<11.5);
+    map.on("zoomend",zcls); zcls();
+    const bar=$("#stations");
+    bar.innerHTML=`<button class="btn on" data-i="-1">Toàn vùng</button>`+(d.region.stations||[]).map((st,i)=>`<button class="btn" data-i="${i}">${esc(st.name)}</button>`).join("");
+    bar.querySelectorAll("button").forEach(b=>b.onclick=()=>{ bar.querySelectorAll("button").forEach(x=>x.classList.remove("on")); b.classList.add("on");
+      const i=+b.dataset.i; if(i<0) map.flyToBounds(all,{duration:.8}); else { const st=d.region.stations[i]; map.flyTo(st.center,st.zoom,{duration:.8}); } });
+  }
+  for(const l of d.links){
+    const down=l.status==="down", over=!down&&(l.a_to_b>=l.threshold||l.b_to_a>=l.threshold);
+    PL[l.id].setStyle({color:down?"#ef4444":over?"#f97316":"#16a34a",dashArray:down?"10 10":null});
+    FL[l.id].setStyle({color:"#7dd3fc",opacity:down?0:.9});
+    const tip=down?`<b style="color:#f87171">✖ ĐỨT TUYẾN · ${esc(l.name)}</b>`
+      :`<b>${esc(l.name)}</b>${over?' <b style="color:#fb923c">▲ QUÁ TẢI</b>':""}<br>↓ ${bps(l.a_to_b)} · ↑ ${bps(l.b_to_a)}`;
+    // tuyến có sự cố: nhãn luôn hiện; tuyến bình thường: rê chuột để xem
+    const wantPerm=down||over, tt=PL[l.id].getTooltip();
+    if(tt.options.permanent!==wantPerm){ PL[l.id].unbindTooltip().bindTooltip(tip,
+      wantPerm?{permanent:true,direction:"center",className:"ltip alarm"}:{sticky:true,direction:"top",className:"ltip"}); }
+    PL[l.id].setTooltipContent(tip);
+  }
+  for(const h of d.hosts){ MK[h.host].setIcon(pinIcon(h)); MK[h.host].setPopupContent(popupHtml(h)); }
+}
+
+// ── Device cards ───────────────────────
+function gauge(v,label,warn,crit){
+  const r=36,c=2*Math.PI*r,p=v==null?0:Math.min(100,Math.max(0,v));
+  const col=v==null?"#475569":p>=crit?"#ef4444":p>=warn?"#f59e0b":"#22c55e";
+  return `<div class="gauge"><svg width="86" height="86"><circle cx="43" cy="43" r="${r}" stroke="#1f2b47" stroke-width="9" fill="none"/>
+    <circle cx="43" cy="43" r="${r}" stroke="${col}" stroke-width="9" fill="none" stroke-linecap="round" stroke-dasharray="${c*p/100} ${c}"/></svg>
+    <div class="v"><div>${v==null?"–":p.toFixed(0)+"%"}<small>${label}</small></div></div></div>`;
+}
+function spark(pts,color){
+  if(!pts||pts.length<2) return `<svg class="spark"></svg>`;
+  const W=300,H=36,t0=pts[0][0],t1=pts[pts.length-1][0]||t0+1;
+  const d=pts.map(([t,v],i)=>`${i?"L":"M"}${((t-t0)/(t1-t0||1)*W).toFixed(1)} ${(H-2-Math.min(100,v)/100*(H-4)).toFixed(1)}`).join(" ");
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path d="${d} L${W} ${H} L0 ${H}Z" fill="${color}" opacity=".12"/><path d="${d}" stroke="${color}" stroke-width="1.6" fill="none"/></svg>`;
+}
+function drawDevices(d){
+  $("#devices").innerHTML = d.hosts.map(h=>{
+    const sv=sevOfHost(h), c=SEV[sv].hex, st=h.status==="down"?"MẤT KẾT NỐI":sv?SEV[sv].name:"HOẠT ĐỘNG";
+    const dn=h.status==="down";
+    const ifs=Object.entries(h.interfaces||{}).map(([n,i])=>{
+      const up=!dn&&i.status===1, col=dn?"#64748b":up?"#22c55e":i.status===2?"#ef4444":"#64748b";
+      return `<tr><td><span class="dot" style="background:${col}"></span>${n}${i.peer?`<div style="color:var(--muted);font-size:11px;line-height:1.3">${esc(i.peer)}</div>`:""}</td>
+        <td style="color:${col}">${dn?"không rõ":up?"UP":i.status===2?"DOWN":"?"}</td><td>${dn?"–":"↓ "+bps(i.in)}</td><td>${dn?"–":"↑ "+bps(i.out)}</td></tr>`}).join("");
+    return `<div class="dev" style="border-color:${sv?c:"var(--line)"}">
+      <header><div><h3>${esc(h.host)}</h3><div class="role">${esc(h.site)} · ${esc(h.role)}</div></div>
+      <span class="badge" style="background:${c}22;color:${c};border:1px solid ${c}">● ${st}</span></header>
+      <div class="gauges">${gauge(h.status==="down"?null:h.cpu,"CPU",60,80)}${gauge(h.status==="down"?null:h.mem,"RAM",70,85)}
+        <div class="meta"><div>IP: <b>${esc(h.ip)}</b></div><div>Ping: <b>${h.status==="down"?"timeout":h.rtt_ms+" ms"}</b> · Loss: <b>${h.loss??"–"}%</b></div>
+        <div>Uptime: <b>${h.uptime?dur(h.uptime):"–"}</b></div>${h.onu_total?`<div>ONU online: <b style="color:${dn?"#64748b":h.onu_online<h.onu_total*0.8?"#ef4444":"#22c55e"}">${onuTxt(h)}</b></div>`:""}<div>SNMP: <b style="color:${dn?"#64748b":h.snmp==="1"?"#22c55e":"#ef4444"}">${dn?"không phản hồi":h.snmp==="1"?"OK":"Lỗi"}</b></div></div></div>
+      ${spark(h.series?.cpu,"#60a5fa")}<div class="role" style="margin:-2px 0 6px">CPU 15 phút gần nhất</div>
+      <table><tr><th>Cổng · nối tới</th><th>Trạng thái</th><th>Vào</th><th>Ra</th></tr>${ifs||'<tr><td colspan="4" class="role">Đang phát hiện interface…</td></tr>'}</table>
+    </div>`;}).join("");
+}
+
+// ── Traffic chart ──────────────────────
+const TCOL=["#38bdf8","#a78bfa","#34d399","#fbbf24","#f472b6","#fb923c","#2dd4bf","#e879f9","#facc15","#f87171"];
+const THRESH=50e6;
+function drawTraffic(d){
+  const series=[];
+  d.links.forEach(l=>series.push({name:l.name,pts:l.series.a_to_b}));
+  const W=1200,H=240,L=70,R=10,T=12,B=26, now=d.time, t0=now-900;
+  let max=Math.max(THRESH*1.15, ...series.flatMap(s=>s.pts.map(p=>p[1])));
+  const x=t=>L+(t-t0)/900*(W-L-R), y=v=>T+(1-v/max)*(H-T-B);
+  let s="";
+  for(let i=0;i<=4;i++){ const v=max*i/4; s+=`<line class="grid" x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}"/><text class="axis" x="${L-6}" y="${y(v)+4}" text-anchor="end">${bps(v)}</text>`; }
+  for(let m=0;m<=15;m+=5){ const t=now-900+m*60; s+=`<text class="axis" x="${x(t)}" y="${H-8}" text-anchor="${m===15?"end":m===0?"start":"middle"}">${m===15?"bây giờ":"-"+(15-m)+" phút"}</text>`; }
+  s+=`<line x1="${L}" x2="${W-R}" y1="${y(THRESH)}" y2="${y(THRESH)}" stroke="#ef4444" stroke-dasharray="6 5" stroke-width="1.5"/>
+      <text x="${W-R-4}" y="${y(THRESH)-6}" text-anchor="end" fill="#f87171" font-size="11">Ngưỡng cảnh báo ${bps(THRESH)}</text>`;
+  series.forEach((se,i)=>{ const pts=se.pts.filter(p=>p[0]>=t0); if(pts.length<2) return;
+    s+=`<path d="${pts.map((p,j)=>`${j?"L":"M"}${x(p[0]).toFixed(1)} ${y(p[1]).toFixed(1)}`).join(" ")}" stroke="${TCOL[i]}" stroke-width="2" fill="none"/>`; });
+  $("#traffic").innerHTML=s;
+  $("#tlegend").innerHTML=series.map((se,i)=>`<span><i style="background:${TCOL[i]}"></i>${esc(se.name)}</span>`).join("");
+}
+
+// ── Problems & alerts ──────────────────
+function drawProblems(d){
+  $("#pcount").textContent=d.problems.length?`${d.problems.length} sự cố`:"";
+  $("#problems").innerHTML = d.problems.length ? d.problems.map(p=>{ const c=SEV[p.severity].hex;
+    return `<div class="prob" style="border-color:${c}"><span class="badge" style="background:${c}22;color:${c}">${SEV[p.severity].name}</span>
+      <span class="t">${esc(p.host)}: ${esc(p.name)}</span>
+      ${p.detail?.label?`<span class="s">Cổng ${esc(p.detail.port)} ${esc(p.detail.label)}</span>`:""}
+      ${p.detail?.impact?`<span class="s" style="color:#fca5a5">Ảnh hưởng: ${esc(p.detail.impact)}</span>`:""}
+      <span class="s">Bắt đầu ${hhmm(p.since)} · đã kéo dài ${dur(d.time-p.since)} · ${p.acked?"✔ đã xác nhận":"⏳ chưa xác nhận (ACK)"}</span></div>`}).join("")
+    : `<div class="empty ok">✔ Không có sự cố nào<br><span style="color:var(--muted);font-size:12px">Toàn bộ thiết bị và đường truyền hoạt động bình thường</span></div>`;
+}
+function drawAlerts(d){
+  const cfg=d.channels_config;
+  $("#chcfg").innerHTML=`<span>SMS: <b>${cfg.sms==="mock"?"giả lập":cfg.sms}</b></span><span>Email: <b>${esc(cfg.email)}</b></span><span>Telegram: <b>${cfg.telegram==="on"?"bật":"chưa cấu hình"}</b></span>`;
+  $("#alerts").innerHTML = d.alerts.length ? d.alerts.map(a=>{
+    const sv=a.status==="RESOLVED"?0:(LEVEL_SEV[a.level]??1), c=SEV[sv].hex;
+    const st=a.status==="RESOLVED"?"✅ ĐÃ KHẮC PHỤC":a.is_escalation?"⏫ LEO THANG":"🔴 SỰ CỐ";
+    const chips=a.deliveries.map(x=>`<span class="chip ${x.status}" title="${esc(x.detail)}">${CH[x.channel]||x.channel} ${x.status==="ok"?"✓ đã gửi":x.status==="failed"?"✗ lỗi":"– bỏ qua"}${x.status==="ok"?` · ${(x.latency_ms/1000).toFixed(2)}s`:""}</span>`).join("");
+    return `<div class="alert" style="border-left:4px solid ${c}"><div class="top"><span class="badge" style="background:${c}22;color:${c}">${a.level}</span>
+      <b>${st}</b><span class="when">${new Date(a.received_at*1000).toLocaleString("vi-VN",{hour12:false})}</span></div>
+      <div class="what"><b>${esc(a.host)}</b> — ${esc(a.trigger)}${a.ticket_id?` <span style="color:var(--muted)">· Ticket #${a.ticket_id}</span>`:""}</div>
+      <div class="chips">${chips || `<span class="chip skipped">${a.suppressed?"Đã lọc nhiễu: "+esc(a.suppressed):"Không gửi"}</span>`}</div></div>`}).join("")
+    : `<div class="empty">Chưa có cảnh báo nào được gửi</div>`;
+}
+function drawKpis(d){
+  const up=d.hosts.filter(h=>h.status==="up").length, tot=d.hosts.length;
+  const k=(id,val,cls)=>{const e=$(id); e.querySelector("b").textContent=val; e.className="kpi "+(cls||"");};
+  k("#k-up",`${up}/${tot}`, up<tot?"bad":"good");
+  k("#k-prob",d.problems.length, d.problems.length?"bad":"good");
+  const c=d.channels_today||{};
+  k("#k-sms",c.sms?.ok||0); k("#k-email",c.email?.ok||0); k("#k-tg",c.telegram?.ok||0);
+  k("#k-mttr",d.stats?.mttr_s?dur(d.stats.mttr_s):"–");
+}
+
+// ── Thông báo sự cố mới ────────────────
+let known=null;
+function notifyChanges(d){
+  const keys=new Set(d.problems.map(p=>p.host+"|"+p.name));
+  if(known){
+    const fresh=d.problems.filter(p=>!known.has(p.host+"|"+p.name));
+    const gone=[...known].filter(k=>!keys.has(k));
+    const b=$("#banner");
+    if(fresh.length){ const p=fresh[0];
+      b.className=""; b.innerHTML=`🚨 <b>SỰ CỐ MỚI [${SEV[p.severity].name}]</b> ${esc(p.host)}: ${esc(p.name)} — hệ thống đang gửi cảnh báo qua các kênh SMS / Email / Telegram`;
+      b.style.display="block"; beep(p.severity>=5?988:740,.22,p.severity>=4?3:1); document.title="🔴 SỰ CỐ · NetGuard NOC";
+      const big=fresh.filter(x=>x.severity>=4&&!x.acked).sort((a,b)=>b.severity-a.severity)[0];
+      if(big) showOverlay(big);
+    } else if(gone.length){ b.className="ok"; b.innerHTML=`✅ <b>ĐÃ KHẮC PHỤC</b> ${esc(gone[0].replace("|",": "))}`; b.style.display="block"; beep(523,.15,2); }
+    if(!d.problems.length) document.title="VNPT-NetGuard · NOC Dashboard";
+  }
+  known=keys;
+}
+
+// ── Đồng hồ tốc độ (công-tơ-mét) ───────
+const GC={cx:130,cy:130,r:100};
+function pt(f,r){ const a=Math.PI*(1-f); return [GC.cx+r*Math.cos(a), GC.cy-r*Math.sin(a)]; }
+function arc(f0,f1,r){ const [x0,y0]=pt(f0,r),[x1,y1]=pt(f1,r); return `M${x0.toFixed(1)} ${y0.toFixed(1)} A${r} ${r} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`; }
+function gaugeSvg(cap,thr){
+  const tf=thr/cap, wf=tf*0.8;
+  let s=`<svg viewBox="0 0 260 150">
+    <path d="${arc(0,1,GC.r)}" stroke="#1f2b47" stroke-width="18" fill="none"/>
+    <path d="${arc(0,wf,GC.r)}" stroke="#22c55e" stroke-width="18" fill="none" opacity=".85"/>
+    <path d="${arc(wf,tf,GC.r)}" stroke="#eab308" stroke-width="18" fill="none" opacity=".85"/>
+    <path d="${arc(tf,1,GC.r)}" stroke="#ef4444" stroke-width="18" fill="none" opacity=".85"/>`;
+  for(let i=0;i<=10;i++){ const f=i/10,[x0,y0]=pt(f,GC.r-14),[x1,y1]=pt(f,GC.r-(i%5?20:26));
+    s+=`<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="#64748b" stroke-width="${i%5?1:2}"/>`;
+    if(i%5===0||i===10){ const [tx,ty]=pt(f,GC.r-40); s+=`<text x="${tx}" y="${ty+4}" text-anchor="middle" class="axis">${Math.round(cap*f/1e6)}</text>`; } }
+  const [mx,my]=pt(tf,GC.r+14);
+  s+=`<text x="${mx}" y="${my}" text-anchor="middle" fill="#f87171" font-size="10">ngưỡng</text>
+    <text x="${GC.cx}" y="${GC.cy-38}" text-anchor="middle" class="axis">Mbps</text>
+    <g class="needle"><path d="M${GC.cx-5} ${GC.cy} L${GC.cx} ${GC.cy-GC.r+8} L${GC.cx+5} ${GC.cy} Z" fill="#e2e8f0"/></g>
+    <circle cx="${GC.cx}" cy="${GC.cy}" r="9" fill="#e2e8f0"/><circle cx="${GC.cx}" cy="${GC.cy}" r="4" fill="#0b1220"/></svg>`;
+  return s;
+}
+function speedColor(v,thr){ return v>=thr?"#ef4444":v>=thr*0.8?"#eab308":"#22c55e"; }
+let speedsBuilt=false;
+function drawSpeeds(d){
+  const box=$("#speeds");
+  if(!speedsBuilt){
+    box.innerHTML=d.links.map(l=>`<div class="scard" id="sc-${l.id}">
+      <h3><span>${esc(l.name)}</span><span class="badge" id="sb-${l.id}"></span></h3>
+      <div class="gpair">${[["a_to_b","↓ Chiều xuống"],["b_to_a","↑ Chiều lên"]].map(([k,lbl])=>`
+        <div class="sg" id="sg-${l.id}-${k}">${gaugeSvg(l.capacity,l.threshold)}
+          <div class="val">–</div><div class="dir">${lbl}</div><div class="ext"></div>
+          <div class="ubar"><i></i></div></div>`).join("")}</div></div>`).join("");
+    speedsBuilt=true;
+  }
+  for(const l of d.links){
+    const down=l.status==="down", over=!down&&(l.a_to_b>=l.threshold||l.b_to_a>=l.threshold);
+    $(`#sc-${l.id}`).className="scard"+(down?" down":over?" over":"");
+    const b=$(`#sb-${l.id}`);
+    const [txt,col]=down?["✖ ĐỨT","#ef4444"]:over?["▲ QUÁ TẢI","#ef4444"]:["● ỔN ĐỊNH","#22c55e"];
+    b.textContent=txt; b.style.cssText=`background:${col}22;color:${col};border:1px solid ${col}`;
+    for(const k of ["a_to_b","b_to_a"]){
+      const g=$(`#sg-${l.id}-${k}`), v=down?0:(l[k]||0), f=Math.min(1,v/l.capacity), c=down?"#64748b":speedColor(v,l.threshold);
+      g.querySelector(".needle").style.transform=`rotate(${-90+180*f}deg)`;
+      const val=g.querySelector(".val"); val.textContent=down?"ĐỨT":(v/1e6).toFixed(1)+" Mbps"; val.style.color=c;
+      g.querySelector(".ext").textContent=down?"–":`${(f*100).toFixed(0)}% · đỉnh ${bps(l["peak_"+k])}`;
+      g.title=`Sử dụng ${(f*100).toFixed(0)}% · Đỉnh 15 phút: ${bps(l["peak_"+k])} · Trung bình: ${bps(l["avg_"+k])}`;
+      const bar=g.querySelector(".ubar i"); bar.style.width=(f*100)+"%"; bar.style.background=c;
+    }
+  }
+}
+
+// ── Bảng sự cố lớn ─────────────────────
+let lastData=null;
+function sentFor(d,p){
+  const a=d.alerts.find(x=>x.host===p.host&&x.status==="PROBLEM"&&!x.is_escalation&&x.trigger.trim()===p.name.trim());
+  if(!a) return `<span>⏳ đang gửi cảnh báo…</span>`;
+  const ok=a.deliveries.filter(x=>x.status==="ok").map(x=>CH[x.channel]||x.channel);
+  return ok.length?`<span>Đã gửi: <b style="color:#86efac">${ok.join(" + ")}</b> lúc ${hhmm(a.received_at)}</span>`:`<span>Chưa gửi kênh nào (${esc(a.suppressed||"chưa cấu hình kênh")})</span>`;
+}
+function clock(s){ s=Math.max(0,Math.floor(s)); const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60; return (h?String(h).padStart(2,"0")+":":"")+String(m).padStart(2,"0")+":"+String(x).padStart(2,"0"); }
+function drawIncident(d){
+  const el=$("#incident");
+  if(!d.problems.length){
+    const up=d.hosts.filter(h=>h.status==="up").length, lu=d.links.filter(l=>l.status==="up").length;
+    el.innerHTML=`<div class="allok">✔ MẠNG HOẠT ĐỘNG BÌNH THƯỜNG <small>${up}/${d.hosts.length} thiết bị · ${lu}/${d.links.length} đường truyền · không có sự cố</small></div>`;
+    return;
+  }
+  const top=Math.max(...d.problems.map(p=>p.severity));
+  el.innerHTML=`<div class="inc"><div class="inc-head"><span class="siren">🚨</span>ĐANG CÓ ${d.problems.length} SỰ CỐ · mức cao nhất <span style="color:${SEV[top].hex}">${SEV[top].name}</span></div>
+    <div class="inc-grid">${d.problems.map(p=>{ const c=SEV[p.severity].hex; return `<div class="icard">
+      <div class="lv" style="background:${c}">${SEV[p.severity].name}<small>mức ${p.severity}</small></div>
+      <div><div class="host">${esc(p.host)}</div><div class="pname">${esc(p.name)}</div>
+        ${p.detail?.label?`<div class="pname" style="font-size:14px;opacity:.85">Cổng ${esc(p.detail.port)} ${esc(p.detail.label)}</div>`:""}
+        ${p.detail?.impact?`<div class="pname" style="font-size:14px;color:#fca5a5">Ảnh hưởng: ${esc(p.detail.impact)}</div>`:""}
+        <div class="info"><span>Bắt đầu ${hhmm(p.since)}</span>${sentFor(d,p)}
+          ${p.acked?`<span class="acked">✔ Đã xác nhận xử lý</span>`:p.eventid?`<button class="ackbtn" data-ev="${p.eventid}">✔ Xác nhận xử lý (ACK)</button>`:""}</div></div>
+      <div class="timer" data-since="${p.since}">${clock(d.time-p.since)}<small>thời gian sự cố</small></div></div>`}).join("")}</div></div>`;
+  el.querySelectorAll(".ackbtn").forEach(b=>b.onclick=()=>doAck(b.dataset.ev,b));
+}
+setInterval(()=>document.querySelectorAll(".timer[data-since]").forEach(t=>{
+  t.firstChild.textContent=clock(Date.now()/1000-(+t.dataset.since)); }),1000);
+
+async function doAck(ev,btn){
+  if(btn){ btn.disabled=true; btn.textContent="Đang xác nhận…"; }
+  try{ const r=await fetch("/api/ack",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({eventid:ev})});
+    if(!r.ok) throw new Error(await r.text());
+    if(btn){ btn.outerHTML=`<span class="acked">✔ Đã xác nhận xử lý</span>`; }
+    hideOverlay(); setTimeout(tick,500);
+  }catch(e){ if(btn){btn.disabled=false; btn.textContent="✔ Xác nhận xử lý (ACK)";} alert("Không xác nhận được: "+e.message); }
+}
+
+// ── Cửa sổ báo động ────────────────────
+let ovEvent=null;
+function showOverlay(p){
+  ovEvent=p.eventid; const c=SEV[p.severity].hex;
+  $("#ov-level").innerHTML=`· <span style="color:${c}">${SEV[p.severity].name}</span>`;
+  $("#ov-host").textContent=p.host; $("#ov-name").textContent=p.name;
+  $("#ov-sent").innerHTML="Hệ thống đang gửi cảnh báo qua SMS / Email / Telegram…";
+  $("#overlay").classList.add("show");
+}
+function hideOverlay(){ $("#overlay").classList.remove("show"); ovEvent=null; }
+$("#ov-close").onclick=hideOverlay;
+$("#ov-ack").onclick=()=>ovEvent&&doAck(ovEvent,null);
+function updateOverlay(d){
+  if(!ovEvent) return;
+  const p=d.problems.find(x=>x.eventid===ovEvent);
+  if(!p||p.acked){ hideOverlay(); return; }
+  $("#ov-sent").innerHTML=sentFor(d,p).replace(/<\/?span>/g,"")+` · đã kéo dài ${dur(d.time-p.since)}`;
+}
+
+async function tick(){
+  try{
+    const d=await (await fetch("/api/noc")).json();
+    $("#live").className="live"+(d.zabbix_error?" err":"");
+    $("#live span").textContent=d.zabbix_error?"Mất kết nối Zabbix":"LIVE";
+    if(d.hosts && location.hash==="#alarm" && !lastData && d.problems.length){
+      showOverlay([...d.problems].sort((a,b)=>b.severity-a.severity)[0]); }
+    if(d.hosts){ lastData=d; drawIncident(d); drawMap(d); drawSpeeds(d); drawDevices(d); drawTraffic(d); drawProblems(d); drawKpis(d); notifyChanges(d); updateOverlay(d); }
+    drawAlerts(d);
+  }catch(e){ $("#live").className="live err"; $("#live span").textContent="Mất kết nối gateway"; }
+}
+tick(); setInterval(tick,5000);
+</script>
+</body>
+</html>

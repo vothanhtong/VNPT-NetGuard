@@ -1,0 +1,304 @@
+# VNPT-NetGuard – Mô hình lab NMS giám sát & cảnh báo sự cố
+# Thiết bị → (SNMP/ICMP) → Zabbix → (Webhook) → Alert Gateway → Telegram / Email / SMS
+name: netguard
+
+x-device: &device
+  image: netguard/lab-device:latest   # được build 1 lần bởi core-rt01
+  pull_policy: never
+  cap_add: [NET_ADMIN]          # cho phép "ip link set down" để mô phỏng down cổng
+  cpus: 1.0                     # 100% CPU thiết bị = 1 core
+  mem_limit: 256m               # RAM thiết bị mô phỏng
+  restart: "no"
+
+x-device-env: &device-env
+  SNMP_COMMUNITY: ${SNMP_COMMUNITY:-netguard}
+
+services:
+  # ───────────────────────── Lớp NMS ─────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    container_name: zbx-postgres
+    environment:
+      POSTGRES_USER: zabbix
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-zabbix}
+      POSTGRES_DB: zabbix
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "zabbix"]
+      interval: 5s
+      retries: 20
+    networks: { mgmt: { ipv4_address: 172.30.0.12 } }
+
+  zabbix-server:
+    image: zabbix/zabbix-server-pgsql:alpine-7.0-latest
+    container_name: zbx-server
+    environment:
+      DB_SERVER_HOST: postgres
+      POSTGRES_USER: zabbix
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-zabbix}
+      POSTGRES_DB: zabbix
+      ZBX_STARTPINGERS: 3
+      TZ: ${TZ:-Asia/Ho_Chi_Minh}
+    depends_on:
+      postgres: { condition: service_healthy }
+    ports: ["10051:10051"]
+    networks: { mgmt: { ipv4_address: 172.30.0.10 } }
+
+  zabbix-web:
+    image: zabbix/zabbix-web-nginx-pgsql:alpine-7.0-latest
+    container_name: zbx-web
+    environment:
+      ZBX_SERVER_HOST: zabbix-server
+      DB_SERVER_HOST: postgres
+      POSTGRES_USER: zabbix
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-zabbix}
+      POSTGRES_DB: zabbix
+      PHP_TZ: ${TZ:-Asia/Ho_Chi_Minh}
+    depends_on: [zabbix-server]
+    ports: ["8080:8080"]
+    networks: { mgmt: { ipv4_address: 172.30.0.11 } }
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    container_name: grafana
+    environment:
+      GF_INSTALL_PLUGINS: alexanderzobnin-zabbix-app
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - grafana-data:/var/lib/grafana
+    depends_on: [zabbix-web]
+    ports: ["3000:3000"]
+    networks: { mgmt: { ipv4_address: 172.30.0.13 } }
+
+  # ──────────────────── Lớp cảnh báo (Alerting) ────────────────────
+  alert-gateway:
+    build: ./alert-gateway
+    image: netguard/alert-gateway:latest
+    container_name: alert-gateway
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DB_PATH: /data/netguard.db
+      TZ: ${TZ:-Asia/Ho_Chi_Minh}
+      TOPOLOGY_FILE: /srv/topology.json
+    volumes:
+      - gateway-data:/data
+      - ./lab/topology.json:/srv/topology.json:ro
+    ports: ["8000:8000"]
+    networks: { mgmt: { ipv4_address: 172.30.0.14 } }
+
+  mailpit:                       # hộp thư giả lập để demo Email không cần SMTP thật
+    image: axllent/mailpit:latest
+    container_name: mailpit
+    ports: ["8025:8025"]
+    networks: { mgmt: { ipv4_address: 172.30.0.15 } }
+
+  # ─────────── Thiết bị mạng mô phỏng – Nha Trang / Ninh Hòa / Vạn Giã (xem lab/topology.json) ───────────
+  #  core-nt01 ─┬─ agg-nt01 (POP Nha Trang) ─┬─ olt-nt01 · asw-vl01 (Vĩnh Lương)
+  #             └─ agg-nh01 (POP Ninh Hòa)  ─┬─ olt-nh01 · asw-nd01 (Ninh Diêm)
+  #                                          └─ agg-vg01 (POP Vạn Giã) ─┬─ olt-vg01 · asw-dl01 (Đại Lãnh)
+  # >>> DEVICES (sinh tự động bởi lab/gen_compose.py – không sửa tay)
+  core-nt01:
+    <<: *device
+    build: ./lab/device
+    pull_policy: build
+    container_name: core-nt01
+    hostname: core-nt01
+    environment:
+      <<: *device-env
+      DEVICE_NAME: core-nt01
+      DEVICE_ROLE: Core Router (IP/MPLS)
+      DEVICE_LOCATION: Tru so VNPT Khanh Hoa - 50 Le Thanh Ton, phuong Nha Trang
+      BG_TRAFFIC_TO: 10.20.1.3,10.20.2.3
+    networks:
+      mgmt: { ipv4_address: 172.30.0.101, interface_name: eth0 }   # mạng quản lý
+      l_core-nt: { ipv4_address: 10.20.1.2, interface_name: eth1 }   # → agg-nt01
+      l_core-nh: { ipv4_address: 10.20.2.2, interface_name: eth2 }   # → agg-nh01
+
+  agg-nt01:
+    <<: *device
+    container_name: agg-nt01
+    hostname: agg-nt01
+    environment:
+      <<: *device-env
+      DEVICE_NAME: agg-nt01
+      DEVICE_ROLE: Aggregation Switch (MAN-E)
+      DEVICE_LOCATION: POP Nha Trang - 01 Hung Vuong, phuong Nha Trang
+      BG_TRAFFIC_TO: 10.20.4.3,10.20.5.3
+    networks:
+      mgmt: { ipv4_address: 172.30.0.111, interface_name: eth0 }   # mạng quản lý
+      l_core-nt: { ipv4_address: 10.20.1.3, interface_name: eth1 }   # uplink → core-nt01
+      l_nt-olt: { ipv4_address: 10.20.4.2, interface_name: eth2 }   # → olt-nt01
+      l_nt-vl: { ipv4_address: 10.20.5.2, interface_name: eth3 }   # → asw-vl01
+
+  olt-nt01:
+    <<: *device
+    container_name: olt-nt01
+    hostname: olt-nt01
+    environment:
+      <<: *device-env
+      DEVICE_NAME: olt-nt01
+      DEVICE_ROLE: OLT GPON
+      DEVICE_LOCATION: Tram OLT Nha Trang - 44 Dien Bien Phu, Nha Trang
+      ONU_TOTAL: "128"
+    networks:
+      mgmt: { ipv4_address: 172.30.0.112, interface_name: eth0 }   # mạng quản lý
+      l_nt-olt: { ipv4_address: 10.20.4.3, interface_name: eth1 }   # uplink → agg-nt01
+
+  asw-vl01:
+    <<: *device
+    container_name: asw-vl01
+    hostname: asw-vl01
+    environment:
+      <<: *device-env
+      DEVICE_NAME: asw-vl01
+      DEVICE_ROLE: Access Switch
+      DEVICE_LOCATION: Tram lan can Vinh Luong - Khu vuc Vinh Luong, Nha Trang
+    networks:
+      mgmt: { ipv4_address: 172.30.0.113, interface_name: eth0 }   # mạng quản lý
+      l_nt-vl: { ipv4_address: 10.20.5.3, interface_name: eth1 }   # uplink → agg-nt01
+
+  agg-nh01:
+    <<: *device
+    container_name: agg-nh01
+    hostname: agg-nh01
+    environment:
+      <<: *device-env
+      DEVICE_NAME: agg-nh01
+      DEVICE_ROLE: Aggregation Switch (MAN-E)
+      DEVICE_LOCATION: POP Ninh Hoa - Trung tam Ninh Hoa
+      BG_TRAFFIC_TO: 10.20.3.3,10.20.6.3,10.20.7.3,10.20.10.3
+    networks:
+      mgmt: { ipv4_address: 172.30.0.121, interface_name: eth0 }   # mạng quản lý
+      l_core-nh: { ipv4_address: 10.20.2.3, interface_name: eth1 }   # uplink → core-nt01
+      l_nh-olt: { ipv4_address: 10.20.6.2, interface_name: eth2 }   # → olt-nh01
+      l_nh-nd: { ipv4_address: 10.20.7.2, interface_name: eth3 }   # → asw-nd01
+      l_nh-vg: { ipv4_address: 10.20.3.2, interface_name: eth4 }   # → agg-vg01
+      l_nh-bts: { ipv4_address: 10.20.10.2, interface_name: eth5 }   # → bts-nh01
+
+  olt-nh01:
+    <<: *device
+    container_name: olt-nh01
+    hostname: olt-nh01
+    environment:
+      <<: *device-env
+      DEVICE_NAME: olt-nh01
+      DEVICE_ROLE: OLT GPON
+      DEVICE_LOCATION: Tram OLT Ninh Hoa - Khu vuc Ninh Da, Ninh Hoa
+      ONU_TOTAL: "96"
+    networks:
+      mgmt: { ipv4_address: 172.30.0.122, interface_name: eth0 }   # mạng quản lý
+      l_nh-olt: { ipv4_address: 10.20.6.3, interface_name: eth1 }   # uplink → agg-nh01
+
+  asw-nd01:
+    <<: *device
+    container_name: asw-nd01
+    hostname: asw-nd01
+    environment:
+      <<: *device-env
+      DEVICE_NAME: asw-nd01
+      DEVICE_ROLE: Access Switch
+      DEVICE_LOCATION: Tram lan can Ninh Diem - Khu vuc Ninh Diem, Ninh Hoa
+    networks:
+      mgmt: { ipv4_address: 172.30.0.123, interface_name: eth0 }   # mạng quản lý
+      l_nh-nd: { ipv4_address: 10.20.7.3, interface_name: eth1 }   # uplink → agg-nh01
+
+  bts-nh01:
+    <<: *device
+    container_name: bts-nh01
+    hostname: bts-nh01
+    environment:
+      <<: *device-env
+      DEVICE_NAME: bts-nh01
+      DEVICE_ROLE: Trạm BTS 4G/5G (vô tuyến)
+      DEVICE_LOCATION: Tram BTS Ninh Hoa - Khu vuc Ninh Hiep, Ninh Hoa
+    networks:
+      mgmt: { ipv4_address: 172.30.0.124, interface_name: eth0 }   # mạng quản lý
+      l_nh-bts: { ipv4_address: 10.20.10.3, interface_name: eth1 }   # uplink → agg-nh01
+
+  agg-vg01:
+    <<: *device
+    container_name: agg-vg01
+    hostname: agg-vg01
+    environment:
+      <<: *device-env
+      DEVICE_NAME: agg-vg01
+      DEVICE_ROLE: Aggregation Switch (MAN-E)
+      DEVICE_LOCATION: POP Van Gia - Thi tran Van Gia, Van Ninh
+      BG_TRAFFIC_TO: 10.20.8.3,10.20.9.3
+    networks:
+      mgmt: { ipv4_address: 172.30.0.131, interface_name: eth0 }   # mạng quản lý
+      l_nh-vg: { ipv4_address: 10.20.3.3, interface_name: eth1 }   # uplink → agg-nh01
+      l_vg-olt: { ipv4_address: 10.20.8.2, interface_name: eth2 }   # → olt-vg01
+      l_vg-dl: { ipv4_address: 10.20.9.2, interface_name: eth3 }   # → asw-dl01
+
+  olt-vg01:
+    <<: *device
+    container_name: olt-vg01
+    hostname: olt-vg01
+    environment:
+      <<: *device-env
+      DEVICE_NAME: olt-vg01
+      DEVICE_ROLE: OLT GPON
+      DEVICE_LOCATION: Tram OLT Van Gia - Khu vuc Van Thang, Van Ninh
+      ONU_TOTAL: "64"
+    networks:
+      mgmt: { ipv4_address: 172.30.0.132, interface_name: eth0 }   # mạng quản lý
+      l_vg-olt: { ipv4_address: 10.20.8.3, interface_name: eth1 }   # uplink → agg-vg01
+
+  asw-dl01:
+    <<: *device
+    container_name: asw-dl01
+    hostname: asw-dl01
+    environment:
+      <<: *device-env
+      DEVICE_NAME: asw-dl01
+      DEVICE_ROLE: Access Switch
+      DEVICE_LOCATION: Tram lan can Dai Lanh - Khu vuc Dai Lanh, Van Ninh
+    networks:
+      mgmt: { ipv4_address: 172.30.0.133, interface_name: eth0 }   # mạng quản lý
+      l_vg-dl: { ipv4_address: 10.20.9.3, interface_name: eth1 }   # uplink → agg-vg01
+  # <<< DEVICES
+
+networks:
+  mgmt:                          # mạng quản lý (out-of-band) – NMS poll SNMP/ICMP qua đây
+    ipam: { config: [{ subnet: 172.30.0.0/24, gateway: 172.30.0.1 }] }
+  # >>> LINKS (sinh tự động)
+  l_core-nt:   # Core ↔ POP Nha Trang
+    internal: true
+    ipam: { config: [{ subnet: 10.20.1.0/29 }] }
+  l_core-nh:   # Core ↔ POP Ninh Hòa
+    internal: true
+    ipam: { config: [{ subnet: 10.20.2.0/29 }] }
+  l_nh-vg:   # Ninh Hòa ↔ Vạn Giã
+    internal: true
+    ipam: { config: [{ subnet: 10.20.3.0/29 }] }
+  l_nt-olt:   # POP Nha Trang ↔ OLT
+    internal: true
+    ipam: { config: [{ subnet: 10.20.4.0/29 }] }
+  l_nt-vl:   # Nha Trang ↔ Vĩnh Lương
+    internal: true
+    ipam: { config: [{ subnet: 10.20.5.0/29 }] }
+  l_nh-olt:   # POP Ninh Hòa ↔ OLT
+    internal: true
+    ipam: { config: [{ subnet: 10.20.6.0/29 }] }
+  l_nh-nd:   # Ninh Hòa ↔ Ninh Diêm
+    internal: true
+    ipam: { config: [{ subnet: 10.20.7.0/29 }] }
+  l_vg-olt:   # POP Vạn Giã ↔ OLT
+    internal: true
+    ipam: { config: [{ subnet: 10.20.8.0/29 }] }
+  l_vg-dl:   # Vạn Giã ↔ Đại Lãnh
+    internal: true
+    ipam: { config: [{ subnet: 10.20.9.0/29 }] }
+  l_nh-bts:   # POP Ninh Hòa ↔ BTS
+    internal: true
+    ipam: { config: [{ subnet: 10.20.10.0/29 }] }
+  # <<< LINKS
+
+volumes:
+  pgdata:
+  grafana-data:
+  gateway-data:

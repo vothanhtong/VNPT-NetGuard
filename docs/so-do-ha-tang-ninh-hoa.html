@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sơ đồ hạ tầng Ninh Hòa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: kỹ thuật, rõ ràng, như bản vẽ hồ sơ mạng của trung tâm viễn thông
+   IDEA: sơ đồ topology in trong hồ sơ kỹ thuật — các tầng mạng xếp từ trên xuống
+   PICTURE: một bản vẽ SVG lớn: Mạng ngoài → MAN-E → LSW / OLT / BTS → người dùng
+   COLOUR and TYPE: nền trắng, mực #14161a, cáp quang teal #0b5d63, sóng vô tuyến đỏ #c1121f; Libre Caslon + Inter
+   LAYOUT: tiêu đề, bản vẽ toàn chiều rộng, bảng chú thích bấm-để-xem, bảng các tầng */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e6ecec);--mut:light-dark(#5b636b,#93a3a6);
+--rule:light-dark(#d9dee2,#24343a);--band:light-dark(#f4f7f7,#111c1f);--card:light-dark(#ffffff,#132125);
+--fib:light-dark(#0b5d63,#4fb3b9);--core:#0b5d63;--rad:light-dark(#c1121f,#ff6b74);--hi:light-dark(#c1121f,#ff6b74)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1340px;margin:0 auto}
+h1{font:700 clamp(30px,4.4vw,48px)/1.05 "Libre Caslon Text",Georgia,serif;margin:0 0 10px;text-wrap:balance}
+h2{font:700 24px/1.2 "Libre Caslon Text",Georgia,serif;margin:0 0 12px}
+.lede{max-width:68ch;color:var(--mut);margin:0}
+figure{margin:20px 0 0}
+svg.map{display:block;width:100%;height:auto;color:var(--ink)}
+figcaption{color:var(--mut);font-size:14px;margin-top:8px;max-width:80ch}
+.bandbg{fill:var(--band)}
+.box{fill:var(--card);stroke:var(--ink);stroke-width:1.4}
+.t{font:600 14px Inter,sans-serif;fill:var(--ink)}
+.s{font:400 12px Inter,sans-serif;fill:var(--mut)}
+.lb{font:500 12px Inter,sans-serif;fill:var(--fib)}
+.lr{font:500 12px Inter,sans-serif;fill:var(--rad)}
+.tier{font:600 12px Inter,sans-serif;fill:var(--mut)}
+.fib{fill:none;stroke:var(--fib);stroke-width:2.6;stroke-linejoin:round}
+.fib.thin{stroke-width:1.6}
+.up{fill:none;stroke:var(--ink);stroke-width:3}
+.rad{fill:none;stroke:var(--rad);stroke-width:1.6;stroke-dasharray:5 5}
+.snmp{fill:none;stroke:var(--mut);stroke-width:1.4;stroke-dasharray:3 4}
+.node{cursor:pointer;outline:none}
+.node:hover .box,.node:focus-visible .box,.node.on .box{stroke:var(--hi);stroke-width:3}
+.node.on .tri,.node:hover .tri{stroke:var(--hi);stroke-width:3}
+.tri{fill:var(--card);stroke:var(--fib);stroke-width:2}
+.ico{fill:var(--card);stroke:var(--ink);stroke-width:1.4}
+.port{fill:#e6f2f2;stroke:none}
+.flow{fill:none;stroke:var(--hi);stroke-width:3;stroke-dasharray:6 10;opacity:.9;animation:run 1.4s linear infinite}
+@keyframes run{to{stroke-dashoffset:-32}}
+@media (prefers-reduced-motion:reduce){.flow{animation:none}}
+.panel{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);border-top:1px solid var(--rule)}
+#info{border-left:4px solid var(--fib);padding:4px 0 4px 16px;min-height:150px}
+#info h3{margin:0 0 6px;font:700 20px/1.25 "Libre Caslon Text",Georgia,serif}
+#info p{margin:0 0 8px}
+#info .meta{color:var(--mut);font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chips button{font:500 14px Inter,sans-serif;min-height:44px;padding:0 14px;border:1px solid var(--rule);background:var(--card);color:var(--ink);border-radius:22px;cursor:pointer}
+.chips button[aria-pressed=true]{border-color:var(--hi);color:var(--hi)}
+.chips button:focus-visible{outline:2px solid var(--hi);outline-offset:2px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600;color:var(--mut);font-size:13px}
+.legend{display:flex;flex-wrap:wrap;gap:18px;font-size:14px;color:var(--mut);margin-top:10px}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.legend i{display:inline-block;width:28px;height:0;border-top:3px solid var(--fib)}
+.legend i.r{border-top:2px dashed var(--rad)}.legend i.u{border-top:3px solid var(--ink)}.legend i.m{border-top:2px dotted var(--mut)}
+@media(max-width:800px){.panel{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<section class="band">
+<h1>Hạ tầng viễn thông Ninh Hòa: mọi lưu lượng đi qua Core MAN-E</h1>
+<p class="lede">Core MAN-E là bộ não của khu vực: một cổng lên mạng ngoài, các cổng còn lại xuống ba nhánh truy nhập — LSW (cáp quang tới các điểm nhỏ), OLT (GPON qua splitter tới nhà khách hàng) và trạm BTS (vô tuyến tới thiết bị di động). Bấm vào từng thiết bị để xem vai trò.</p>
+<div class="legend" aria-hidden="true">
+<span><i class="u"></i>Uplink ra mạng ngoài</span><span><i></i>Cáp quang</span><span><i class="r"></i>Sóng vô tuyến</span><span><i class="m"></i>Giám sát SNMP</span>
+</div>
+<figure>
+<svg class="map" viewBox="0 0 1200 800" role="img" aria-label="Sơ đồ phân tầng: mạng ngoài nối Core MAN-E Ninh Hòa; MAN-E nối bằng cáp quang tới LSW, OLT và trạm BTS; LSW tỏa tới switch xã, BTS xã, doanh nghiệp; OLT qua splitter cấp 1 và cấp 2 tới ONT nhà khách hàng; BTS phát sóng tới điện thoại di động.">
+<!-- tầng nền -->
+<rect class="bandbg" x="0" y="130" width="1200" height="140"/>
+<rect class="bandbg" x="0" y="440" width="1200" height="190"/>
+<text class="tier" x="1190" y="150" text-anchor="end">Tầng lõi</text>
+<text class="tier" x="1190" y="306" text-anchor="end">Tầng truy nhập</text>
+<text class="tier" x="1190" y="460" text-anchor="end">Tầng phân phối</text>
+<text class="tier" x="1190" y="650" text-anchor="end">Người dùng cuối</text>
+
+<!-- đường dẫn -->
+<path class="up" d="M600 106V160"/>
+<text class="t" x="612" y="140" style="font-size:12px">Uplink 2×10G</text>
+<path class="snmp" d="M240 200H430"/>
+<text class="s" x="335" y="192" text-anchor="middle">SNMP / ICMP</text>
+<path id="l-lsw" class="fib" d="M470 250V285H200V320"/>
+<path id="l-olt" class="fib" d="M600 250V320"/>
+<path id="l-bts" class="fib" d="M730 250V285H1000V320"/>
+<text class="lb" x="330" y="278" text-anchor="middle">Cáp quang 10G</text>
+<text class="lb" x="870" y="278" text-anchor="middle">Cáp quang 10G</text>
+<text class="lb" x="612" y="300">10G</text>
+<!-- nhánh LSW -->
+<path class="fib thin" d="M200 384V470M200 420H80V470M200 420H320V470"/>
+<text class="lb" x="140" y="412" text-anchor="middle">Quang 1G</text>
+<path class="fib thin" d="M80 524V590M320 524V590"/>
+<path class="rad" d="M200 538L200 590"/>
+<!-- nhánh OLT -->
+<path class="fib" d="M600 384V450"/>
+<text class="lb" x="612" y="422">Cáp trục (feeder)</text>
+<path class="fib thin" d="M600 500V530H480V570M600 530V570M600 530H720V570"/>
+<text class="lb" x="540" y="523" text-anchor="middle">Cáp phối</text>
+<path class="fib thin" d="M480 610V640H450V680M480 640H510V680M600 610V640H570V680M600 640H630V680M720 610V640H690V680M720 640H750V680"/>
+<text class="lb" x="600" y="668" text-anchor="middle">drop</text>
+<!-- nhánh vô tuyến -->
+<path class="rad" d="M1000 410L900 572M1000 410L1000 572M1000 410L1100 572"/>
+<text class="lr" x="1060" y="470">Sóng 4G/5G</text>
+<path id="flow" class="flow" d="M600 106V250V384V450V500V530H720V570V610V640H750V680"/>
+
+<!-- nút -->
+<g class="node" data-id="inet" tabindex="0" role="button">
+<path class="box" d="M500 96c-30 0-40-34-10-42c-4-30 40-40 58-22c14-24 70-24 84 0c22-16 64-6 60 22c30 6 24 42-8 42Z"/>
+<text class="t" x="600" y="70" text-anchor="middle">Mạng ngoài</text>
+<text class="s" x="600" y="88" text-anchor="middle">IP Core VNPT · Internet</text>
+</g>
+<g class="node" data-id="nms" tabindex="0" role="button">
+<rect class="box" x="40" y="172" width="200" height="56" rx="8"/>
+<text class="t" x="140" y="196" text-anchor="middle">NetGuard / Zabbix</text>
+<text class="s" x="140" y="214" text-anchor="middle">Giám sát thiết bị</text>
+</g>
+<g class="node" data-id="mane" tabindex="0" role="button">
+<rect class="box" x="430" y="160" width="340" height="90" rx="10" style="fill:var(--core);stroke:var(--core)"/>
+<text x="600" y="192" text-anchor="middle" style="font:700 17px Inter,sans-serif;fill:#fff">Core MAN-E Ninh Hòa</text>
+<text x="600" y="212" text-anchor="middle" style="font:400 12px Inter,sans-serif;fill:#cfe7e8">Router tập trung — bộ não khu vực</text>
+<rect class="port" x="457" y="230" width="26" height="12" rx="2"/><rect class="port" x="587" y="230" width="26" height="12" rx="2"/><rect class="port" x="717" y="230" width="26" height="12" rx="2"/>
+<rect class="port" x="587" y="160" width="26" height="8" rx="2"/>
+</g>
+<g class="node" data-id="lsw" tabindex="0" role="button">
+<rect class="box" x="110" y="320" width="180" height="64" rx="8"/>
+<text class="t" x="200" y="346" text-anchor="middle">LSW Ninh Hòa</text>
+<text class="s" x="200" y="366" text-anchor="middle">Switch truy nhập L2</text>
+</g>
+<g class="node" data-id="olt" tabindex="0" role="button">
+<rect class="box" x="510" y="320" width="180" height="64" rx="8"/>
+<text class="t" x="600" y="346" text-anchor="middle">OLT Ninh Hòa</text>
+<text class="s" x="600" y="366" text-anchor="middle">GPON · nhiều cổng PON</text>
+</g>
+<g class="node" data-id="bts" tabindex="0" role="button">
+<rect class="box" x="910" y="320" width="180" height="64" rx="8"/>
+<text class="t" x="1000" y="346" text-anchor="middle">Trạm BTS Ninh Hòa</text>
+<text class="s" x="1000" y="366" text-anchor="middle">Vô tuyến 2G/3G/4G/5G</text>
+<path class="ico" d="M1000 400L982 500H1018Z M990 445H1010 M986 470H1014"/>
+<path d="M985 404a20 20 0 0 1 0-20M1015 404a20 20 0 0 0 0-20" style="fill:none;stroke:var(--rad);stroke-width:2" transform="translate(0 14)"/>
+</g>
+<g class="node" data-id="swxa" tabindex="0" role="button">
+<rect class="box" x="26" y="470" width="108" height="54" rx="6"/>
+<text class="t" x="80" y="494" text-anchor="middle">Switch xã</text>
+<text class="s" x="80" y="512" text-anchor="middle">điểm truy nhập</text>
+</g>
+<g class="node" data-id="btsxa" tabindex="0" role="button">
+<rect class="box" x="146" y="470" width="108" height="54" rx="6"/>
+<text class="t" x="200" y="494" text-anchor="middle">BTS xã</text>
+<text class="s" x="200" y="512" text-anchor="middle">trạm nhỏ</text>
+</g>
+<g class="node" data-id="dn" tabindex="0" role="button">
+<rect class="box" x="266" y="470" width="108" height="54" rx="6"/>
+<text class="t" x="320" y="494" text-anchor="middle">Doanh nghiệp</text>
+<text class="s" x="320" y="512" text-anchor="middle">kênh thuê riêng</text>
+</g>
+<g aria-hidden="true">
+<rect class="ico" x="62" y="592" width="36" height="22" rx="3"/><text class="s" x="80" y="634" text-anchor="middle">Camera, UBND</text>
+<rect class="ico" x="191" y="592" width="18" height="30" rx="4"/><text class="s" x="200" y="642" text-anchor="middle">Di động</text>
+<path class="ico" d="M304 622V596H336V622Z M310 602h6M324 602h6M310 612h6M324 612h6"/><text class="s" x="320" y="642" text-anchor="middle">Văn phòng</text>
+</g>
+<g class="node" data-id="sp1" tabindex="0" role="button">
+<path class="tri" d="M600 450L572 500H628Z"/>
+<text class="t" x="640" y="472">Splitter cấp 1</text>
+<text class="s" x="640" y="490">chia 1:8</text>
+</g>
+<g class="node" data-id="sp2" tabindex="0" role="button">
+<path class="tri" d="M480 570L458 610H502Z M600 570L578 610H622Z M720 570L698 610H742Z"/>
+<text class="t" x="448" y="596" text-anchor="end">Splitter cấp 2</text>
+<text class="s" x="448" y="612" text-anchor="end">chia 1:8 · tủ/hộp</text>
+</g>
+<g class="node" data-id="ont" tabindex="0" role="button">
+<path class="ico" d="M436 720V696L450 682L464 696V720Z M496 720V696L510 682L524 696V720Z M556 720V696L570 682L584 696V720Z M616 720V696L630 682L644 696V720Z M676 720V696L690 682L704 696V720Z M736 720V696L750 682L764 696V720Z"/>
+<text class="t" x="600" y="746" text-anchor="middle">ONT tại nhà khách hàng</text>
+<text class="s" x="600" y="764" text-anchor="middle">Internet cáp quang · MyTV · điện thoại cố định</text>
+</g>
+<g class="node" data-id="ue" tabindex="0" role="button">
+<rect class="ico" x="891" y="574" width="18" height="30" rx="4"/><rect class="ico" x="991" y="574" width="18" height="30" rx="4"/><rect class="ico" x="1091" y="574" width="18" height="30" rx="4"/>
+<text class="t" x="1000" y="632" text-anchor="middle">Thuê bao di động</text>
+<text class="s" x="1000" y="650" text-anchor="middle">điện thoại, USB 4G, IoT</text>
+</g>
+</svg>
+<figcaption>Sơ đồ logic, không theo tỷ lệ địa lý. Đường chấm đỏ chạy minh họa đường đi của một gói tin từ Internet về một nhà khách hàng FTTH. Số cổng, tỷ lệ chia và dung lượng là giá trị điển hình — thay bằng số liệu thực tế của trung tâm.</figcaption>
+</figure>
+</section>
+
+<section class="band panel">
+<div>
+<h2>Thiết bị đang chọn</h2>
+<div id="info" aria-live="polite"></div>
+<div class="chips" id="chips"></div>
+</div>
+<div>
+<h2>Các tầng mạng</h2>
+<table class="stack">
+<thead><tr><th>Tầng</th><th>Thiết bị</th><th>Kết nối lên</th></tr></thead>
+<tbody>
+<tr><td>Lõi</td><td>Core MAN-E</td><td>Mạng ngoài, uplink 10G</td></tr>
+<tr><td>Truy nhập</td><td>LSW, OLT, BTS</td><td>MAN-E, cáp quang 10G</td></tr>
+<tr><td>Phân phối</td><td>Switch xã, splitter cấp 1 và 2</td><td>LSW / OLT</td></tr>
+<tr><td>Người dùng</td><td>ONT, doanh nghiệp, thuê bao di động</td><td>Splitter, switch, sóng BTS</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<script>
+{
+const D={
+inet:['Mạng ngoài','Kết nối từ Core MAN-E lên mạng lõi IP/MPLS của VNPT tỉnh, BRAS và Internet. Đây là cổng duy nhất đi ra ngoài khu vực Ninh Hòa.','Uplink thường 2 đường 10G dự phòng nhau.'],
+nms:['NetGuard / Zabbix','Hệ thống giám sát hỏi trạng thái MAN-E, LSW, OLT và BTS qua SNMP/ICMP, cảnh báo khi cổng down, CPU cao hoặc mất kết nối.','Để bản vẽ gọn chỉ vẽ một đường giám sát tới MAN-E.'],
+mane:['Core MAN-E Ninh Hòa','Router/switch tập trung — bộ não của khu vực. Gom toàn bộ lưu lượng từ LSW, OLT và BTS, phân VLAN theo dịch vụ, áp QoS rồi đẩy lên mạng ngoài qua cổng uplink.','Nhiều cổng quang: 1 cổng uplink, các cổng còn lại xuống LSW, OLT, BTS.'],
+lsw:['LSW Ninh Hòa','Switch lớp 2 nhận cáp quang từ MAN-E và tỏa tiếp bằng cáp quang tới các điểm nhỏ: switch xã, trạm BTS nhỏ, kênh thuê riêng doanh nghiệp.','Cổng quang 1G/10G xuống từng điểm.'],
+olt:['OLT Ninh Hòa','Thiết bị đầu cuối quang của mạng GPON. Mỗi cổng PON đi một sợi quang trục tới splitter, chia sẻ băng thông cho nhiều nhà.','Một cổng PON qua splitter 1:8 × 1:8 phục vụ tới 64 ONT.'],
+bts:['Trạm BTS Ninh Hòa','Trạm thu phát vô tuyến 2G/3G/4G/5G. Nhận truyền dẫn cáp quang từ MAN-E và phát sóng tới thiết bị di động trong vùng phủ.','Truyền dẫn quang 10G về MAN-E.'],
+swxa:['Switch xã','Điểm truy nhập nhỏ ở xã/phường, nối camera, cơ quan, điểm Wi-Fi công cộng.','Nhận quang 1G từ LSW.'],
+btsxa:['BTS xã','Trạm phát sóng nhỏ ở khu vực xa trung tâm, lấy truyền dẫn qua LSW thay vì đi thẳng về MAN-E.','Truyền dẫn quang 1G từ LSW.'],
+dn:['Doanh nghiệp','Kênh thuê riêng (leased line) hoặc Internet trực tiếp cho doanh nghiệp, ngân hàng, cơ quan.','Cáp quang riêng từ LSW.'],
+sp1:['Splitter cấp 1','Bộ chia quang thụ động, không cần điện. Chia một sợi từ OLT thành 8 nhánh cáp phối.','Thường đặt ở tủ quang ngoài trời.'],
+sp2:['Splitter cấp 2','Bộ chia thứ hai gần khu dân cư, mỗi nhánh tiếp tục chia 1:8 thành các sợi drop vào từng nhà.','Đặt trong hộp phối quang trên cột/tường.'],
+ont:['ONT nhà khách hàng','Modem quang tại nhà, đích cuối của nhánh OLT. Cung cấp Internet, truyền hình MyTV và điện thoại cố định.','Nối splitter cấp 2 bằng dây drop.'],
+ue:['Thuê bao di động','Điện thoại, thiết bị 4G, IoT nhận sóng từ trạm BTS — đích cuối của nhánh vô tuyến.','Kết nối không dây.']};
+const info=document.getElementById('info'),chips=document.getElementById('chips'),nodes=[...document.querySelectorAll('.node')];
+chips.innerHTML=Object.keys(D).map(k=>`<button type="button" data-id="${k}" aria-pressed="false">${D[k][0]}</button>`).join('');
+const pick=id=>{const d=D[id];if(!d)return;
+info.innerHTML=`<h3>${d[0]}</h3><p>${d[1]}</p><p class="meta">${d[2]}</p>`;
+nodes.forEach(n=>n.classList.toggle('on',n.dataset.id===id));
+chips.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===id));
+try{localStorage.setItem('ninhhoa-pick',id)}catch(e){}};
+nodes.forEach(n=>{n.addEventListener('click',()=>pick(n.dataset.id));n.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(n.dataset.id)}})});
+chips.addEventListener('click',e=>{const b=e.target.closest('button');if(b)pick(b.dataset.id)});
+let start='mane';try{start=localStorage.getItem('ninhhoa-pick')||'mane'}catch(e){}
+pick(D[start]?start:'mane');
+}
+</script>
+</body>
+</html>

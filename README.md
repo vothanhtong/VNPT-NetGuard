@@ -1,0 +1,446 @@
+# VNPT-NetGuard
+
+**Mô hình thử nghiệm hệ thống NMS giám sát và cảnh báo sự cố mạng.** Đây là phần demo (Chương 4 và 5) của đề tài
+*“Nghiên cứu tổng quan hạ tầng mạng viễn thông và ứng dụng hệ thống NMS trong giám sát, cảnh báo sự cố mạng tại Trung tâm Hạ tầng VNPT”*.
+
+Hệ thống tự động giám sát 11 thiết bị mạng mô phỏng (Core, MAN-E, OLT, LSW, BTS) ở **Nha Trang, Ninh Hòa và Vạn Giã**. Khi phát hiện sự cố, nó gửi cảnh báo qua **SMS, Email, Telegram** theo mức độ nghiêm trọng, và báo lại khi sự cố đã được khắc phục. Toàn bộ chạy bằng Docker trên một máy tính.
+
+```
+ Thiết bị mạng mô phỏng (11 container · Core / MAN-E / OLT, LSW, BTS + GPON)
+        │  Zabbix poll: SNMP 10–30 s · ICMP 20 s
+        ▼
+ ┌────────────────────┐  Webhook JSON   ┌──────────────────────────┐    ┌─► SMS       (CRITICAL)
+ │ Zabbix 7.0         │ ──────────────► │ Alert Gateway            │ ───┼─► Telegram  (từ MINOR)
+ │ + PostgreSQL 16    │ ◄────────────── │ FastAPI + SQLite         │    └─► Email     (từ WARNING)
+ │ trigger · action   │  API: dữ liệu,  │ phân kênh · chống nhiễu  │              │
+ └────────┬───────────┘  ACK            │ phiếu sự cố · đo độ trễ  │              ▼
+          │                             └────────────┬─────────────┘      Người trực ca
+          ▼                                          ▼
+       Grafana                               NOC Dashboard (bản đồ, tốc độ, sự cố)
+```
+
+> Vị trí và đấu nối trong mô hình **chỉ mang tính minh họa**, không phải sơ đồ mạng thực tế của VNPT Khánh Hòa.
+
+---
+
+## Mục lục
+
+1. [Chạy nhanh](#1-chạy-nhanh)
+2. [Các giao diện và cách dùng](#2-các-giao-diện-và-cách-dùng)
+3. [Mô hình mạng giả lập](#3-mô-hình-mạng-giả-lập)
+4. [Cách hệ thống hoạt động](#4-cách-hệ-thống-hoạt-động)
+5. [Ma trận cảnh báo và chống nhiễu](#5-ma-trận-cảnh-báo-và-chống-nhiễu)
+6. [Kịch bản thử nghiệm](#6-kịch-bản-thử-nghiệm)
+7. [Cấu hình kênh cảnh báo thật](#7-cấu-hình-kênh-cảnh-báo-thật)
+8. [Thêm, bớt trạm](#8-thêm-bớt-trạm)
+9. [Cấu trúc thư mục](#9-cấu-trúc-thư-mục)
+10. [Xử lý lỗi thường gặp](#10-xử-lý-lỗi-thường-gặp)
+11. [Hạn chế và hướng mở rộng](#11-hạn-chế-và-hướng-mở-rộng)
+12. [Đối chiếu đề cương](#12-đối-chiếu-đề-cương)
+13. [Tài liệu tham khảo](#13-tài-liệu-tham-khảo)
+
+---
+
+## 1. Chạy nhanh
+
+**Yêu cầu:** Docker Desktop đang chạy (cấp ít nhất 4 GB RAM), Python 3.10 trở lên. Đã chạy thử trên macOS Apple Silicon.
+
+```bash
+cp .env.example .env     # không điền gì vẫn chạy được (SMS giả lập, Email vào Mailpit)
+make up                  # dựng toàn bộ hệ thống; lần đầu mất 3–5 phút để tải image
+make bootstrap           # tự cấu hình Zabbix: template, 11 thiết bị, trigger, kênh gửi, leo thang
+make test-alert          # gửi thử 1 cảnh báo giả qua các kênh
+```
+
+Sau khoảng 2–3 phút, các thiết bị xuất hiện màu xanh trên NOC Dashboard và trong Zabbix.
+
+| Lệnh | Tác dụng |
+|---|---|
+| `make up` | Khởi động, hoặc cập nhật sau khi sửa code |
+| `make bootstrap` | Cấu hình lại Zabbix; chạy nhiều lần không sao |
+| `make reset` | Xóa sạch cấu hình NetGuard trong Zabbix rồi tạo lại |
+| `make logs` | Xem log Alert Gateway, kể cả tin SMS giả lập |
+| `make down` | Tắt hệ thống, giữ dữ liệu |
+| `make clean` | Tắt và xóa toàn bộ dữ liệu |
+
+---
+
+## 2. Các giao diện và cách dùng
+
+| Giao diện | Địa chỉ | Đăng nhập |
+|---|---|---|
+| **NOC Dashboard**: màn hình trực ca | http://localhost:8000 | không cần |
+| **Zabbix**: hệ thống NMS | http://localhost:8080 | `Admin` / `zabbix` (chữ **A** hoa) |
+| **Mailpit**: hộp thư nhận email cảnh báo | http://localhost:8025 | không cần |
+| **Grafana**: dashboard tùy biến | http://localhost:3000 | `admin` / `admin` |
+| Bảng phiếu sự cố · API | http://localhost:8000/alerts · http://localhost:8000/docs | không cần |
+
+### 2.1. NOC Dashboard (http://localhost:8000)
+
+Trang tự cập nhật mỗi 5 giây, với các khối từ trên xuống:
+
+| Khối | Hiển thị |
+|---|---|
+| Thanh chỉ số | Số thiết bị hoạt động, sự cố đang mở, số SMS/Email/Telegram đã gửi trong ngày, MTTR |
+| Bảng sự cố | Thanh xanh khi bình thường. Khi có lỗi: bảng đỏ lớn, mỗi sự cố một thẻ gồm mức độ, tên máy, đồng hồ đếm thời gian, kênh đã gửi, nút **Xác nhận xử lý (ACK)** |
+| Cửa sổ báo động | Bật toàn màn hình khi có sự cố mới mức MAJOR hoặc CRITICAL |
+| Lưu lượng 15 phút | Biểu đồ chiều xuống của 9 tuyến, có vạch ngưỡng 50 Mbps |
+| Bản đồ Khánh Hòa | Trạm xanh/đỏ; tuyến cáp xanh (tốt), cam (quá tải), đỏ nét đứt (đứt). Có nút chuyển nhanh **Toàn vùng / Nha Trang / Ninh Hòa / Vạn Giã**. OLT hiện số ONU online. Bấm vào trạm để xem chi tiết |
+| Tốc độ realtime | Mỗi tuyến 2 đồng hồ kim (chiều xuống, chiều lên), thang 0–100 Mbps |
+| Thiết bị | CPU, RAM, ping, uptime, số ONU (với OLT), trạng thái từng cổng |
+| Nhật ký gửi cảnh báo | Mỗi sự cố và khắc phục ghi rõ kênh đã gửi, kết quả, độ trễ |
+
+Mẹo khi trình chiếu:
+- Bấm **🔔 Âm báo** để có tiếng bíp khi có sự cố.
+- Mở `http://localhost:8000/#alarm` để bật ngay cửa sổ báo động cho sự cố đang có.
+- Bản đồ cần Internet để tải nền (Esri Dark Gray).
+
+### 2.2. Zabbix (http://localhost:8080)
+
+| Muốn xem / làm | Vào menu |
+|---|---|
+| 11 thiết bị, trạng thái SNMP | **Monitoring → Hosts**; lọc theo nhóm `NetGuard/Khu vực Nha Trang`… |
+| Sự cố đang xảy ra, xác nhận xử lý | **Monitoring → Problems** → bấm sự cố → **Update** → tích *Acknowledge* |
+| Số liệu CPU, RAM, lưu lượng, ONU kèm biểu đồ | **Monitoring → Latest data** → chọn host → **Graph** |
+| Đổi ngưỡng cảnh báo | **Data collection → Templates** → `NetGuard Lab Device by SNMP` hoặc `NetGuard OLT GPON by SNMP` → tab **Macros** |
+| Quy tắc gửi và leo thang | **Alerts → Actions → Trigger actions** → `NetGuard - Gui canh bao su co` |
+| Kênh webhook sang Gateway | **Alerts → Media types** → `NetGuard Gateway` (nút **Test**) |
+| Lịch sử gửi cảnh báo | **Reports → Action log** |
+| Bản đồ vị trí của Zabbix | **Dashboards** → Edit → Add widget **Geomap** (tọa độ đã có sẵn trong Inventory) |
+
+Giao diện tiếng Việt: biểu tượng người dùng (góc dưới trái) → **Profile** → **Language**.
+
+### 2.3. Mailpit (http://localhost:8025)
+
+Hộp thư giả lập: mọi email cảnh báo đều vào đây, không gửi ra Internet.
+- Tiêu đề thư có dạng `[NetGuard][MỨC] SỰ CỐ / ĐÃ KHẮC PHỤC: thiết bị - sự cố`.
+- Dùng ô tìm kiếm để lọc, ví dụ `CRITICAL` hoặc `olt-nh01`. Nút **Xóa** để dọn hộp thư trước khi demo.
+- Nếu Chrome đang **tự dịch trang**, nội dung thư sẽ bị dịch sai và dính thành một dòng. Hãy tắt dịch cho trang này.
+
+---
+
+## 3. Mô hình mạng giả lập
+
+```
+core-nt01  Core Router · Trụ sở 50 Lê Thánh Tôn, Nha Trang
+ ├─ agg-nt01  POP Nha Trang ─┬─ olt-nt01  OLT GPON (128 ONU) → splitter → ONT khách hàng
+ │                           └─ asw-vl01  Access Switch · trạm lân cận Vĩnh Lương
+ └─ agg-nh01  POP Ninh Hòa  ─┬─ olt-nh01  OLT GPON (96 ONU)  → splitter → ONT
+                             ├─ asw-nd01  Access Switch (LSW) · trạm lân cận Ninh Diêm
+                             ├─ bts-nh01  Trạm BTS 4G/5G (vô tuyến) → thuê bao di động
+                             └─ agg-vg01  POP Vạn Giã ─┬─ olt-vg01  OLT GPON (64 ONU) → splitter → ONT
+                                                        └─ asw-dl01  Access Switch · trạm lân cận Đại Lãnh
+```
+
+- Core ở Nha Trang nối xuống switch tập trung (POP) của từng khu vực. POP Vạn Giã nối tiếp qua POP Ninh Hòa theo tuyến Quốc lộ 1 hướng Bắc.
+- Mỗi POP rẽ 2 nhánh: một xuống OLT phục vụ FTTH, một xuống switch truy nhập (LSW) ở trạm lân cận. POP Ninh Hòa có thêm nhánh thứ ba xuống trạm BTS (vô tuyến).
+- Splitter và ONT là thiết bị thụ động hoặc nằm ở nhà khách hàng. NMS theo dõi chúng gián tiếp qua **số ONU online** do OLT báo về.
+
+| Thiết bị | Vai trò | Vị trí giả lập | IP quản lý |
+|---|---|---|---|
+| core-nt01 | Core Router (IP/MPLS) | Trụ sở 50 Lê Thánh Tôn, Nha Trang | 172.30.0.101 |
+| agg-nt01 | Aggregation Switch (MAN-E) | POP Nha Trang, 01 Hùng Vương | 172.30.0.111 |
+| olt-nt01 | OLT GPON, 128 ONU | 44 Điện Biên Phủ, Nha Trang | 172.30.0.112 |
+| asw-vl01 | Access Switch | Trạm lân cận Vĩnh Lương | 172.30.0.113 |
+| agg-nh01 | Aggregation Switch (MAN-E) | POP Ninh Hòa | 172.30.0.121 |
+| olt-nh01 | OLT GPON, 96 ONU | Khu vực Ninh Đa | 172.30.0.122 |
+| asw-nd01 | Access Switch (LSW) | Trạm lân cận Ninh Diêm | 172.30.0.123 |
+| bts-nh01 | Trạm BTS 4G/5G (vô tuyến) | Khu vực Ninh Hiệp | 172.30.0.124 |
+| agg-vg01 | Aggregation Switch (MAN-E) | POP Vạn Giã | 172.30.0.131 |
+| olt-vg01 | OLT GPON, 64 ONU | Khu vực Vạn Thắng | 172.30.0.132 |
+| asw-dl01 | Access Switch | Trạm lân cận Đại Lãnh | 172.30.0.133 |
+
+**Quy hoạch IP**
+- Mạng quản lý `172.30.0.0/24`: Zabbix poll SNMP/ICMP qua mạng này, tách riêng khỏi đường truyền dữ liệu. Các dịch vụ dùng `.10` (zabbix-server), `.11` (zabbix-web), `.12` (postgres), `.13` (grafana), `.14` (alert-gateway), `.15` (mailpit).
+- Mỗi đường truyền là một mạng `/29` riêng (`10.20.<n>.0/29`; đầu trên `.2`, đầu dưới `.3`).
+- Trên mọi thiết bị, `eth0` là cổng quản lý; `eth1`, `eth2`… là cổng uplink/downlink theo `lab/topology.json`.
+
+**Thiết bị mô phỏng:** mỗi thiết bị là một container Alpine Linux chạy **net-snmp**. Nó trả lời các MIB chuẩn (SNMPv2-MIB, IF-MIB), nên Zabbix giám sát nó giống router/switch thật.
+- CPU và RAM đo riêng cho từng container (cgroup), nên tạo tải trên một thiết bị không làm thiết bị khác báo động.
+- Lưu lượng nền 3–15 Mbps chạy liên tục trên các tuyến để mô phỏng traffic khách hàng.
+- OLT báo tổng số ONU và số ONU online.
+
+> Vì sao không dùng EVE-NG/GNS3? Hai công cụ này cần CPU x86 hỗ trợ ảo hóa lồng (nested virtualization), nên chạy kém trên Mac Apple Silicon.
+
+---
+
+## 4. Cách hệ thống hoạt động
+
+### 4.1. Thu thập dữ liệu
+
+| Thông số | Giao thức / nguồn | Chu kỳ | Phát hiện |
+|---|---|---|---|
+| Còn kết nối, độ trễ, mất gói | ICMP ping | 20 giây | Thiết bị mất kết nối, mất gói |
+| Trạng thái từng cổng | SNMP IF-MIB `ifOperStatus` | 30 giây | Cổng down, đứt cáp |
+| Lưu lượng vào/ra từng cổng | SNMP IF-MIB `ifHCInOctets/ifHCOutOctets` | 10 giây | Băng thông vượt ngưỡng |
+| CPU, RAM | SNMP NET-SNMP-EXTEND-MIB | 30 giây | Quá tải |
+| Số ONU khai báo / online (OLT) | SNMP NET-SNMP-EXTEND-MIB | 30 giây – 5 phút | Đứt cáp quang, hỏng splitter |
+| Tên, mô tả, uptime | SNMPv2-MIB | 1 phút – 1 giờ | Nhận dạng, khởi động lại |
+
+- **Tự động phát hiện cổng (Low-Level Discovery):** Zabbix duyệt bảng `ifDescr` mỗi 2 phút và tự tạo item cùng trigger cho mỗi cổng `ethX` tìm được.
+- **Template dùng chung:** toàn bộ item, trigger và ngưỡng nằm trong template `NetGuard Lab Device by SNMP`. OLT dùng thêm template `NetGuard OLT GPON by SNMP`.
+- **Khởi tạo tự động:** `zabbix/bootstrap.py` gọi Zabbix API để tạo mọi thứ, kể cả tọa độ thiết bị trong Inventory, nên không phải cấu hình tay trên giao diện.
+
+### 4.2. Từ sự cố đến tin nhắn
+
+1. **Thu thập:** Zabbix poll thiết bị và lưu vào PostgreSQL.
+2. **So ngưỡng (trigger):** điều kiện đúng thì Zabbix sinh sự kiện PROBLEM có mức độ.
+3. **Tương quan (dependency):** trigger CPU, RAM, cổng, băng thông phụ thuộc trigger “mất kết nối”. Khi thiết bị chết hẳn, Zabbix chỉ báo một cảnh báo gốc.
+4. **Action:** gửi ngay (bước 1). Nếu sau 3 phút chưa ai ACK, gửi lại với tiêu đề `[ESCALATION]` (bước 2).
+5. **Webhook:** media type `NetGuard Gateway` đóng gói sự kiện thành JSON rồi POST sang Alert Gateway, kèm token bí mật.
+6. **Phân phối:** Gateway tra ma trận mức độ, lọc nhiễu, mở phiếu sự cố, gửi song song qua các kênh, rồi ghi kết quả và độ trễ.
+
+**Cổng nối tới đâu, đứt thì ảnh hưởng gì:** Gateway tra `lab/topology.json` (`alert-gateway/app/ports.py`) để mỗi cảnh báo cổng ghi rõ cổng đó nối tới thiết bị nào. Với cổng DOWN và thiết bị mất kết nối, tin còn ghi số thiết bị, thuê bao FTTH và trạm BTS phía sau bị mất kết nối:
+
+```
+Mẫu SMS:  [MAJOR] agg-nh01: cong eth1->core-nt01 DOWN 10:00:01 AH: 7 thiet bi, 160 FTTH, 1 BTS TK#7
+Telegram: Cổng: eth1 uplink → core-nt01 (Core Router (IP/MPLS), Trụ sở VNPT Khánh Hòa)
+          Ảnh hưởng: 7 thiết bị (agg-nh01, agg-vg01, olt-nh01, …) · 160 thuê bao FTTH · 1 trạm BTS
+```
+
+NOC Dashboard cũng hiện tên thiết bị đầu xa dưới từng cổng (khối **Thiết bị**) và dòng *Ảnh hưởng* trong thẻ sự cố.
+
+**Khi khắc phục:** Zabbix sinh sự kiện RESOLVED cùng mã sự kiện. Gateway đóng phiếu và báo “đã khắc phục” qua đúng các kênh đã báo sự cố, kèm giờ khắc phục và thời gian kéo dài:
+
+```
+Mẫu SMS:  [OK] <thiết bị>: Da khac phuc <tên sự cố> luc <giờ khắc phục> (keo dai <thời gian>) TK#<số phiếu>
+Ví dụ:    [OK] olt01: Da khac phuc Thiet bi olt01 mat ket noi luc 18:32:10 (keo dai 2m 10s) TK#8
+Cổng:     [OK] agg-nh01: cong eth5->bts-nh01 da ket noi lai luc 10:03:11 (keo dai 3m 10s) TK#7
+```
+
+---
+
+## 5. Ma trận cảnh báo và chống nhiễu
+
+### 5.1. Trigger và mức độ
+
+| Sự cố | Điều kiện | Mức Zabbix | Mức NetGuard |
+|---|---|---|---|
+| Thiết bị mất kết nối | 3 lần ping liên tiếp thất bại (khoảng 60 giây) | Disaster | CRITICAL |
+| Cổng bị down | `ifOperStatus` = 2 | High | MAJOR |
+| CPU quá tải | CPU > 80% suốt 1 phút | High | MAJOR |
+| Mất ONU hàng loạt | ONU online < 80% số ONU khai báo | High | MAJOR |
+| Băng thông vượt ngưỡng | Trung bình 1 phút > 50 Mbps | Average | MINOR |
+| RAM quá tải | RAM > 85% suốt 1 phút | Average | MINOR |
+| Mất gói | > 20% suốt 2 phút | Warning | WARNING |
+
+Ngưỡng là các macro của template: `{$CPU.UTIL.CRIT}`, `{$MEM.UTIL.MAX}`, `{$IF.BW.MAX}`, `{$ICMP.LOSS.WARN}`, `{$ONU.ONLINE.MIN}`.
+
+### 5.2. Mức độ → kênh gửi (`alert-gateway/routing.yaml`)
+
+| Mức | SMS | Telegram | Email |
+|---|---|---|---|
+| CRITICAL | Có | Có | Có |
+| MAJOR | – | Có | Có |
+| MINOR | – | Có | Có |
+| WARNING | – | – | Có |
+| Đứt cổng nối tới trạm khác (`link_down_extra`) | Có, kể cả khi đã khắc phục | Theo mức | Theo mức |
+| Leo thang (chưa ACK sau 3 phút) | Có, tới số trưởng ca | Có | – |
+| Đã khắc phục | Theo các kênh đã báo sự cố | Theo các kênh đã báo sự cố | Theo các kênh đã báo sự cố |
+
+Tin SMS đi tới mọi số trong `SMS_TO` (nhiều số cách nhau dấu phẩy), nên thêm số của người quản lý vào đó để nhận cả tin sự cố lẫn tin khắc phục. Sửa file `routing.yaml` rồi chạy `docker compose up -d --build alert-gateway`, không cần sửa code. Thời gian chờ trước khi leo thang lấy từ `ESCALATION_PERIOD` trong `.env`.
+
+### 5.3. Chống nhiễu
+
+| Trường hợp | Nhận biết | Xử lý |
+|---|---|---|
+| Gửi lại (retry) | Cùng mã sự kiện đã có phiếu | Không gửi lại |
+| Trùng lặp | Cùng thiết bị và cùng sự cố đang có phiếu mở | Không gửi |
+| Chập chờn (flapping) | Cùng sự cố lặp từ 3 lần trở lên trong 10 phút | Ngừng gửi |
+| Bão cảnh báo (alarm storm) | Hơn 10 sự cố mới trong 60 giây | Gộp thành 1 tin tổng hợp qua Telegram |
+
+Cảnh báo bị lọc vẫn được lưu và hiện trên dashboard kèm lý do. Mỗi sự cố mới tự mở một **phiếu sự cố**; phiếu tự đóng khi khắc phục. Từ đó hệ thống tính **MTTR**.
+
+---
+
+## 6. Kịch bản thử nghiệm
+
+```bash
+python3 scenarios/run.py list
+python3 scenarios/run.py device-down     # KB1  tắt OLT Vạn Giã (olt-vg01)                      → CRITICAL
+python3 scenarios/run.py if-down         # KB2  down cổng POP Ninh Hòa → trạm Ninh Diêm         → MAJOR
+python3 scenarios/run.py bts-link        # KB2b đứt cổng POP Ninh Hòa → trạm BTS                → MAJOR + SMS
+python3 scenarios/run.py uplink-down     # KB2c đứt uplink POP Ninh Hòa → Core (mất cả nhánh)   → MAJOR + SMS
+python3 scenarios/run.py bandwidth       # KB3  80 Mbps POP Nha Trang → OLT Nha Trang           → MINOR
+python3 scenarios/run.py cpu             # KB4a CPU core-nt01 tăng cao                          → MAJOR
+python3 scenarios/run.py mem             # KB4b RAM core-nt01 tăng cao                          → MINOR
+python3 scenarios/run.py fiber-cut       # KB6  đứt cáp quang sau OLT Ninh Hòa (40/96 ONU mất)  → MAJOR
+python3 scenarios/run.py all             # chạy lần lượt tất cả
+python3 scenarios/run.py if-down --hold 240   # giữ sự cố 4 phút, không ACK → thấy leo thang
+```
+
+Mỗi kịch bản tạo sự cố, chờ cảnh báo, rồi tự khôi phục (KB5). Script đo các thời gian sau và ghi thêm vào `results/ket-qua-thu-nghiem.csv`:
+- thời gian phát hiện;
+- thời gian gửi qua từng kênh;
+- thời gian nhận thông báo khắc phục.
+
+| Kịch bản | Mức | Phát hiện | Email | SMS | Báo khắc phục |
+|---|---|---|---|---|---|
+| KB6 đứt cáp quang (olt-nh01) | MAJOR | 16,3 s | 16,4 s | không gửi (theo ma trận) | 5,2 s |
+| KB1 mất kết nối \* | CRITICAL | 47,6 – 62,3 s | như phát hiện | như phát hiện | 14,9 – 15,2 s |
+| KB2 cổng down \* | MAJOR | 16,1 s | 16,2 s | không gửi (theo ma trận) | 25,0 s |
+
+\* Đo ngày 02/12/2026 trên phiên bản mô hình trước (olt01, agg-sw01), cùng template và ngưỡng. KB3 và KB4 chưa có số đo; chạy `bandwidth` và `cpu` để bổ sung.
+
+**Demo nhanh:** mở NOC Dashboard, Zabbix **Problems** và Mailpit, rồi chạy `python3 scenarios/run.py fiber-cut`.
+- Sau khoảng 16 giây: `olt-nh01` chuyển đỏ với nhãn “ONU 55/96”, đồng thời có email **SỰ CỐ**.
+- Vài giây sau khi script khôi phục: có thêm email **ĐÃ KHẮC PHỤC**.
+
+---
+
+## 7. Cấu hình kênh cảnh báo thật
+
+Sửa file `.env` rồi chạy `docker compose up -d alert-gateway`.
+
+**Telegram**
+1. Chat với `@BotFather`, gõ `/newbot` và lấy token.
+2. Thêm bot vào nhóm trực ca rồi gửi một tin bất kỳ trong nhóm.
+3. Mở `https://api.telegram.org/bot<TOKEN>/getUpdates` để lấy `chat.id` (nhóm có dạng `-100…`).
+4. Điền `TELEGRAM_BOT_TOKEN` và `TELEGRAM_CHAT_ID`.
+
+**Email.** Mặc định gửi vào Mailpit. Để gửi qua Gmail, điền:
+- `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, `SMTP_SECURITY=starttls`
+- `SMTP_USER` = địa chỉ Gmail, `SMTP_PASSWORD` = *App Password* của Google
+- `SMTP_TO` = các địa chỉ nhận, cách nhau dấu phẩy
+
+**SMS**
+- `SMS_MODE=mock`: không gửi thật, chỉ ghi log (`make logs`).
+- `SMS_MODE=android`: cài app **SMS Gateway for Android** (sms-gate.app) lên điện thoại có SIM và bật *Local Server*. Cho điện thoại và máy tính dùng chung Wi-Fi, rồi điền `SMS_GATEWAY_URL`, `SMS_GATEWAY_USER`, `SMS_GATEWAY_PASSWORD`. `SMS_TO` là số trực ca, `SMS_ESCALATION_TO` là số trưởng ca.
+- USB 3G/Dcom (Gammu/smstools) chỉ dùng được khi chạy trên máy Linux. Docker Desktop trên Mac không chuyển được thiết bị USB vào container.
+
+---
+
+## 8. Thêm, bớt trạm
+
+`lab/topology.json` là **nguồn duy nhất** cho thiết bị, vị trí, đấu nối và số ONU.
+
+```bash
+# 1. Sửa lab/topology.json (thêm device và link)
+python3 lab/gen_compose.py   # 2. Sinh lại phần thiết bị trong docker-compose.yml
+make up                      # 3. Dựng container mới
+make bootstrap               # 4. Thêm host vào Zabbix (host không còn trong topology sẽ bị xóa)
+```
+
+Lưu ý:
+- Phần giữa hai dòng `# >>> DEVICES` và `# <<< DEVICES` trong `docker-compose.yml` được sinh tự động; đừng sửa tay.
+- Nếu đổi tên thiết bị, hãy cập nhật cả `scenarios/run.py`.
+
+---
+
+## 9. Cấu trúc thư mục
+
+```
+VNPT-NetGuard/
+├── docker-compose.yml           # Toàn bộ hệ thống (phần thiết bị sinh từ topology)
+├── .env.example                 # Mẫu cấu hình: token, Telegram, SMTP, SMS, thời gian leo thang
+├── Makefile                     # up | bootstrap | reset | logs | test-alert | down | clean
+├── lab/
+│   ├── topology.json            # Thiết bị, vị trí, đấu nối, ONU — nguồn duy nhất
+│   ├── gen_compose.py           # Sinh phần thiết bị trong docker-compose.yml
+│   └── device/                  # Image thiết bị mô phỏng
+│       ├── Dockerfile           # Alpine + net-snmp, iperf3, stress-ng
+│       ├── snmpd.conf.tmpl      # SNMP agent: sysName/sysLocation, extend CPU/RAM/ONU
+│       ├── metrics.sh           # CPU/RAM theo cgroup, số ONU online
+│       └── entrypoint.sh        # Sinh cấu hình, iperf3 server, lưu lượng nền
+├── zabbix/
+│   ├── bootstrap.py             # Cấu hình Zabbix qua API
+│   └── netguard-webhook.js      # Script media type Webhook
+├── alert-gateway/
+│   ├── routing.yaml             # Ma trận mức độ → kênh, leo thang, ngưỡng chống nhiễu
+│   └── app/
+│       ├── main.py              # API webhook, ACK, NOC API, trang phiếu sự cố
+│       ├── noc.py               # Lấy dữ liệu realtime từ Zabbix API
+│       ├── correlator.py        # Trùng lặp, flapping, alarm storm
+│       ├── ports.py             # Cổng ↔ thiết bị đầu xa, phạm vi ảnh hưởng
+│       ├── store.py             # Sự kiện, kết quả gửi, phiếu sự cố (SQLite)
+│       ├── formatter.py         # Nội dung tin Telegram, Email, SMS
+│       ├── channels/            # telegram.py · email.py · sms.py
+│       └── static/noc.html      # Giao diện NOC Dashboard
+├── grafana/provisioning/        # Tự kết nối Grafana với Zabbix
+├── scenarios/run.py             # Kịch bản thử nghiệm và đo thời gian
+└── results/                     # ket-qua-thu-nghiem.csv
+```
+
+---
+
+## 10. Xử lý lỗi thường gặp
+
+| Hiện tượng | Nguyên nhân · cách xử lý |
+|---|---|
+| `failed to connect to the docker API` | Docker Desktop chưa chạy. Mở Docker Desktop rồi chạy lại. |
+| `Pool overlaps with other one on this address space` | Dải IP trùng với mạng Docker khác trên máy. Đổi `172.30.0.0/24` trong `docker-compose.yml` và `lab/topology.json`, rồi chạy lại `gen_compose.py`. |
+| `port is already allocated` | Cổng 8000/8080/8025/3000 đang bị chương trình khác dùng. Tắt chương trình đó hoặc đổi cổng ở mục `ports`. |
+| Zabbix báo sai mật khẩu hoặc tài khoản bị tạm khóa | Tên đăng nhập là `Admin` (chữ A hoa). Sau 5 lần sai, chờ khoảng 30 giây. |
+| Grafana đăng nhập thất bại | Tài khoản là `admin` / `admin`, không phải tên người dùng máy tính. |
+| Thiết bị xám hoặc chưa có interface | Chờ 2–3 phút để Zabbix poll và tự phát hiện cổng. Kiểm tra `docker compose ps`. |
+| Bản đồ không có nền | Cần Internet để tải nền bản đồ Esri. |
+| Email trong Mailpit lộn xộn, dính một dòng | Chrome đang tự dịch trang. Tắt dịch cho trang này. |
+| Không nhận Telegram | Kiểm tra `TELEGRAM_BOT_TOKEN`/`TELEGRAM_CHAT_ID` và xem `make logs`. Bot phải được thêm vào nhóm. |
+| Muốn xem tin SMS giả lập | `make logs`, tìm dòng `[SMS MOCK]`. |
+
+---
+
+## 11. Hạn chế và hướng mở rộng
+
+**Hạn chế**
+- Thiết bị là container mô phỏng, chưa thử với router/switch/OLT thật của Huawei, ZTE, Cisco (các hãng có MIB riêng).
+- Quy mô 11 thiết bị, chưa đánh giá hiệu năng ở mức hàng nghìn thiết bị.
+- SNMP đang dùng v2c (community dạng chữ thường), chưa dùng SNMPv3. Chưa có SNMP Trap; polling có độ trễ 10–60 giây.
+- Vượt ngưỡng băng thông sinh 2 cảnh báo cho cùng một tuyến, ở hai đầu, chưa gộp lại.
+- SMS và Telegram chưa thử với SIM và bot thật.
+
+**Hướng mở rộng**
+- **SNMPv3:** thêm `createUser netguard SHA <pass> AES <pass>` và `rouser netguard priv` vào `snmpd.conf.tmpl`, rồi đổi interface host sang version 3 trong `bootstrap.py`.
+- **SNMP Trap:** thêm container `zabbix/zabbix-snmptraps:alpine-7.0-latest`.
+- **Thiết bị thật hoặc ảo:** dùng template có sẵn của Zabbix (ví dụ *Cisco IOS by SNMP*); trên máy x86 có thể dùng EVE-NG, GNS3 hoặc containerlab.
+- **Tương quan theo tuyến:** gộp cảnh báo hai đầu một đường truyền, và suy ra nguyên nhân gốc theo sơ đồ đấu nối.
+- **Streaming Telemetry** (gNMI, NETCONF), **AIOps** dự báo quá tải, nối phiếu sự cố với hệ thống của đơn vị.
+
+---
+
+## 12. Đối chiếu đề cương
+
+| Mục đề cương | Thực hiện trong dự án |
+|---|---|
+| 1.2, 1.3 Kiến trúc phân lớp, thiết bị (OLT, splitter, ONT) | Mô hình 3 lớp và lớp GPON trong `lab/topology.json` |
+| 1.4 Các loại sự cố | Kịch bản KB1–KB6 |
+| 2.3 SNMP, ICMP | `lab/device/snmpd.conf.tmpl`, template Zabbix |
+| 2.4.3 Tương quan cảnh báo | Trigger dependency, `correlator.py` |
+| 2.4.4 Leo thang | Action 2 bước, ACK từ NOC Dashboard |
+| 4.2.1, 4.2.2 Sơ đồ lab, quy hoạch IP | Mục 3 của README, `docker-compose.yml` |
+| 4.2.3 Luồng cảnh báo | Zabbix action → webhook → Gateway → kênh gửi |
+| 4.2.4 Ma trận mức độ – kênh | `alert-gateway/routing.yaml` |
+| 4.3.3 Cấu hình SNMP | `lab/device/snmpd.conf.tmpl` |
+| 4.3.4 Template, Auto Discovery | `zabbix/bootstrap.py` (LLD interface) |
+| 4.3.5 Bản đồ mạng, dashboard | NOC Dashboard (bản đồ Khánh Hòa), Grafana, Zabbix Geomap |
+| 4.4.1 Trigger, ngưỡng | Macro trong template |
+| 4.4.2–4.4.4 Email, Telegram, SMS | `alert-gateway/app/channels/` |
+| 4.4.5 Action, Escalation | `bootstrap.py` → `ensure_action` |
+| 4.5 Kịch bản và bảng kết quả | `scenarios/run.py` → `results/ket-qua-thu-nghiem.csv` |
+| 5.1.1 Tập trung hóa cảnh báo | Alert Gateway |
+| 5.1.2 Giảm cảnh báo trùng, alarm storm | `correlator.py` |
+| 5.1.3 Tự động tạo phiếu sự cố | `store.py`, `/api/tickets`, `/alerts` |
+| 5.1.4 Phân kênh theo mức độ | `routing.yaml` |
+
+---
+
+## 13. Tài liệu tham khảo
+
+**Khuyến nghị ITU-T**
+- [M.3010 – Telecommunications management network (TMN)](https://www.itu.int/rec/T-REC-M.3010)
+- [M.3400 – TMN management functions (FCAPS)](https://www.itu.int/rec/T-REC-M.3400)
+- [G.984.1 – GPON: General characteristics](https://www.itu.int/rec/T-REC-G.984.1)
+
+**IETF và OpenConfig**
+- [RFC 3411 – Kiến trúc SNMP](https://www.rfc-editor.org/rfc/rfc3411) · [RFC 3416 – Thao tác SNMPv2](https://www.rfc-editor.org/rfc/rfc3416) · [RFC 3414 – SNMPv3 USM](https://www.rfc-editor.org/rfc/rfc3414) · [RFC 3418 – SNMPv2-MIB](https://www.rfc-editor.org/rfc/rfc3418)
+- [RFC 2863 – IF-MIB](https://www.rfc-editor.org/rfc/rfc2863) · [RFC 792 – ICMP](https://www.rfc-editor.org/rfc/rfc792) · [RFC 5424 – Syslog](https://www.rfc-editor.org/rfc/rfc5424) · [RFC 3954 – NetFlow v9](https://www.rfc-editor.org/rfc/rfc3954) · [RFC 6241 – NETCONF](https://www.rfc-editor.org/rfc/rfc6241)
+- [gNMI Specification](https://www.openconfig.net/docs/gnmi/gnmi-specification/)
+
+**Tài liệu sản phẩm**
+- [Zabbix 7.0 Manual](https://www.zabbix.com/documentation/7.0/en/manual): [Low-level discovery](https://www.zabbix.com/documentation/7.0/en/manual/discovery/low_level_discovery), [Trigger dependencies](https://www.zabbix.com/documentation/7.0/en/manual/config/triggers/dependencies), [Escalations](https://www.zabbix.com/documentation/7.0/en/manual/config/notifications/action/escalations), [Webhook](https://www.zabbix.com/documentation/7.0/en/manual/config/notifications/media/webhook), [API](https://www.zabbix.com/documentation/7.0/en/manual/api)
+- [Net-SNMP snmpd.conf](http://www.net-snmp.org/docs/man/snmpd.conf.html) · [Telegram Bot API](https://core.telegram.org/bots/api) · [SMS Gateway for Android](https://docs.sms-gate.app/)
+- [Nagios](https://www.nagios.org/documentation/) · [LibreNMS](https://docs.librenms.org/) · [FastAPI](https://fastapi.tiangolo.com/) · [Leaflet](https://leafletjs.com/)
+
+**Sách**
+- Mani Subramanian, *Network Management: Principles and Practice*, 2nd ed., Pearson, 2010.
+- Douglas Mauro, Kevin Schmidt, *Essential SNMP*, 2nd ed., O'Reilly Media, 2005.
