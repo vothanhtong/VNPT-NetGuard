@@ -11,6 +11,7 @@ Kết quả được ghi thêm vào results/ket-qua-thu-nghiem.csv
 import argparse
 import csv
 import json
+import shlex
 import subprocess
 import sys
 import time
@@ -23,15 +24,20 @@ GATEWAY = "http://localhost:8000"
 RESULTS = Path(__file__).resolve().parents[1] / "results" / "ket-qua-thu-nghiem.csv"
 
 
-def sh(cmd: str, check: bool = True) -> str:
-    r = subprocess.run(cmd, shell=True, capture_output=True, text=True)
+def sh(cmd: str | list[str], check: bool = True) -> str:
+    """Chạy lệnh KHÔNG qua shell. Chuỗi hằng được tách bằng shlex; lệnh có giá trị lấy từ
+    container (tên interface...) phải truyền dạng list để giá trị đó luôn là MỘT tham số:
+    container bị chiếm quyền có thể đặt tên interface là `$(lệnh)` (hợp lệ trong Linux),
+    trước đây shell trên máy host sẽ thực thi nó."""
+    args = shlex.split(cmd) if isinstance(cmd, str) else cmd
+    r = subprocess.run(args, capture_output=True, text=True)
     if check and r.returncode != 0:
-        sys.exit(f"Lỗi lệnh: {cmd}\n{r.stderr}")
+        sys.exit(f"Lỗi lệnh: {shlex.join(args)}\n{r.stderr}")
     return r.stdout.strip()
 
 
 def iface_by_ip(container: str, prefix: str) -> str:
-    out = sh(f"docker exec {container} ip -o -4 addr show")
+    out = sh(["docker", "exec", container, "ip", "-o", "-4", "addr", "show"])
     for line in out.splitlines():
         if f" {prefix}" in line:
             return line.split()[1].split("@")[0]
@@ -39,17 +45,21 @@ def iface_by_ip(container: str, prefix: str) -> str:
 
 
 # Kịch bản theo mô hình Nha Trang – Ninh Hòa – Vạn Giã (lab/topology.json)
+def link_set(host: str, iface: str, state: str) -> str:
+    return sh(["docker", "exec", host, "ip", "link", "set", iface, state])
+
+
 def if_down():   # cổng agg-nh01 → trạm lân cận Ninh Diêm
-    sh(f"docker exec agg-nh01 ip link set {iface_by_ip('agg-nh01', '10.20.7.')} down")
+    link_set("agg-nh01", iface_by_ip("agg-nh01", "10.20.7."), "down")
 
 
 def if_up():
-    sh(f"docker exec agg-nh01 ip link set {iface_by_ip('agg-nh01', '10.20.7.')} up")
+    link_set("agg-nh01", iface_by_ip("agg-nh01", "10.20.7."), "up")
 
 
 def port(host: str, prefix: str, state: str):
     """Bật/tắt cổng của host nằm trên đường truyền có dải IP prefix (xem docker-compose.yml)."""
-    return lambda: sh(f"docker exec {host} ip link set {iface_by_ip(host, prefix)} {state}")
+    return lambda: link_set(host, iface_by_ip(host, prefix), state)
 
 
 SCENARIOS = {

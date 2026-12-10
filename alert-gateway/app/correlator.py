@@ -1,27 +1,34 @@
-"""Chống nhiễu cảnh báo: trùng lặp, flapping, alarm storm (mục 2.4.3 & 5.1.2)."""
+"""Chống nhiễu cảnh báo: trùng lặp, flapping, alarm storm (mục 2.4.3 & 5.1.2).
+
+Cửa sổ storm giữ trong RAM: gateway phải chạy đúng 1 process (xem Dockerfile).
+"""
 import time
 from collections import deque
 
+from .config import Correlation
 from .store import Store
 
 
 class Correlator:
-    def __init__(self, store: Store, cfg: dict):
+    def __init__(self, store: Store, cfg: Correlation):
         self.store = store
-        self.flap_window = cfg.get("flap_window_seconds", 600)
-        self.flap_max = cfg.get("flap_max_problems", 3)
-        self.storm_window = cfg.get("storm_window_seconds", 60)
-        self.storm_threshold = cfg.get("storm_threshold", 10)
+        self.flap_window = cfg.flap_window_seconds
+        self.flap_max = cfg.flap_max_problems
+        self.storm_window = cfg.storm_window_seconds
+        self.storm_threshold = cfg.storm_threshold
         self.recent: deque[float] = deque()
         self.storm_summary_sent_at = 0.0
 
-    def check_problem(self, a) -> tuple[str | None, bool]:
-        """Trả về (lý do chặn hoặc None, có cần gửi tin tổng hợp storm không)."""
+    def check_problem(self, a, ignore_open: frozenset[str] = frozenset()) -> tuple[str | None, bool]:
+        """Trả về (lý do chặn hoặc None, có cần gửi tin tổng hợp storm không).
+
+        ignore_open: event_id của phiếu OPEN không được tính là trùng (pipeline đã
+        không xác minh được chúng với Zabbix và chọn gửi cảnh báo thay vì im lặng)."""
         now = time.time()
 
         if self.store.get_ticket(a.event_id):
             return "retry", False                       # Zabbix gửi lại cùng event
-        if self.store.open_ticket_exists(a.host, a.trigger, a.event_id):
+        if self.store.open_ticket_exists(a.host, a.trigger, a.event_id, ignore_open):
             return "duplicate", False                   # đã có phiếu mở cho cùng sự cố
         if self.store.count_problems(a.host, a.trigger, now - self.flap_window) >= self.flap_max:
             return "flapping", False

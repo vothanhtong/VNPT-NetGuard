@@ -1,0 +1,3210 @@
+{
+ "accepted": {
+  "accepted": true,
+  "event_id": "0"
+ },
+ "ack": {
+  "ok": true,
+  "result": {
+   "eventids": [
+    "9001"
+   ]
+  }
+ },
+ "ack_custom": {
+  "ok": true,
+  "result": {
+   "eventids": [
+    "9002"
+   ]
+  }
+ },
+ "api": {
+  "alerts_html": "<!doctype html><html lang=\"vi\"><head><meta charset=\"utf-8\">\n<meta http-equiv=\"refresh\" content=\"10\"><title>NetGuard Alert Gateway</title>\n<style>body{font:14px system-ui;margin:24px;color:#222}table{border-collapse:collapse;width:100%;margin-bottom:28px}\ntd,th{border-bottom:1px solid #ddd;padding:6px 8px;text-align:left}th{background:#f4f4f4}\ntr.problem td:nth-child(3){color:#c0392b;font-weight:600}tr.resolved td:nth-child(3){color:#27ae60;font-weight:600}</style></head>\n<body><h2>VNPT-NetGuard · Alert Gateway</h2>\n<p>Phiếu đang mở: <b>12</b> · MTTR: <b><t></b> · Độ trễ gửi: email: TB <ms> · sms: TB <ms> · telegram: TB <ms> · telegram-storm: TB <ms></p>\n<h3>Phiếu sự cố</h3><table><tr><th>Ticket</th><th>Trạng thái</th><th>Mức</th><th>Thiết bị</th><th>Sự cố</th>\n<th>Mở</th><th>Đóng</th><th>Thời gian</th></tr><tr><td>#18</td><td>OPEN</td><td>MINOR</td><td>olt-nt01</td><td>Sự cố storm 5</td><td><t></td><td>-</td><td><s></td></tr><tr><td>#17</td><td>OPEN</td><td>MINOR</td><td>olt-nt01</td><td>Sự cố storm 4</td><td><t></td><td>-</td><td><s></td></tr><tr><td>#16</td><td>OPEN</td><td>MINOR</td><td>olt-nt01</td><td>Sự cố storm 3</td><td><t></td><td>-</td><td><s></td></tr><tr><td>#15</td><td>OPEN</td><td>MINOR</td><td>olt-nt01</td><td>Sự cố storm 2</td><td><t></td><td>-</td><td><s></td></tr><tr><td>#14</td><td>OPEN</td><td>MINOR</td><td>olt-nt01</td><td>Sự cố storm 1</td><td><t></td><td>-</td><td><s></td></tr><tr><td>#13</td><td>OPEN</td><td>MINOR</td><td>olt-nt01</td><td>Sự cố storm 0</td><td><t></td><td>-</td><td><s></td></tr><tr><td>#12</td><td>CLOSED</td><td>WARNING</td><td>asw-nd01</td><td>Mất gói ICMP cao trên asw-nd01</td><td><t></td><td><t></td><td><s></td></tr><tr><td>#11</td><td>CLOSED</td><td>WARNING</td><td>asw-nd01</td><td>Mất gói ICMP cao trên asw-nd01</td><td><t></td><td><t></td><td><s></td></tr><tr><td>#10</td><td>CLOSED</td><td>WARNING</td><td>asw-nd01</td><td>Mất gói ICMP cao trên asw-nd01</td><td><t></td><td><t></td><td><s></td></tr><tr><td>#9</td><td>CLOSED</td><td>WARNING</td><td>asw-nd01</td><td>Mất gói ICMP cao trên asw-nd01</td><td><t></td><td><t></td><td><s></td></tr><tr><td>#8</td><td>OPEN</td><td>INFO</td><td>core-nt01</td><td>Thông tin</td><td><t></td><td>-</td><td><s></td></tr><tr><td>#7</td><td>OPEN</td><td>MAJOR</td><td>core-nt01</td><td>CPU core-nt01 vượt ngưỡng 80%</td><td><t></td><td>-</td><td><s></td></tr><tr><td>#6</td><td>OPEN</td><td>MINOR</td><td>core-nt01</td><td>RAM core-nt01 vượt ngưỡng 85%</td><td><t></td><td>-</td><td><s></td></tr><tr><td>#5</td><td>OPEN</td><td>MAJOR</td><td>agg-nh01</td><td>Interface eth1 trên agg-nh01 bị DOWN</td><td><t></td><td>-</td><td><s></td></tr><tr><td>#4</td><td>OPEN</td><td>WARNING</td><td>agg-nt01</td><td>Băng thông interface eth2 trên agg-nt01 vượt ngưỡng</td><td><t></td><td>-</td><td><s></td></tr><tr><td>#3</td><td>CLOSED</td><td>MAJOR</td><td>agg-nh01</td><td>Interface eth3 trên agg-nh01 bị DOWN</td><td><t></td><td><t></td><td><s></td></tr><tr><td>#2</td><td>CLOSED</td><td>CRITICAL</td><td>olt-vg01</td><td>Thiết bị olt-vg01 mất kết nối (không phản hồi ICMP)</td><td><t></td><td><t></td><td><s></td></tr><tr><td>#1</td><td>OPEN</td><td>INFO</td><td>olt-vg01</td><td>Thông tin</td><td><t></td><td>-</td><td><s></td></tr></table>\n<h3>Sự kiện cảnh báo</h3><table><tr><th>Nhận lúc</th><th>Mức</th><th>Trạng thái</th><th>Thiết bị</th><th>Sự cố</th>\n<th>Lọc</th><th>Kênh gửi</th></tr><tr class='problem'><td><t></td><td>MINOR</td><td>PROBLEM</td><td>olt-nt01</td><td>Sự cố storm 5</td><td>storm</td><td></td></tr><tr class='problem'><td><t></td><td>MINOR</td><td>PROBLEM</td><td>olt-nt01</td><td>Sự cố storm 4</td><td>storm</td><td></td></tr><tr class='problem'><td><t></td><td>MINOR</td><td>PROBLEM</td><td>olt-nt01</td><td>Sự cố storm 3</td><td>storm</td><td></td></tr><tr class='problem'><td><t></td><td>MINOR</td><td>PROBLEM</td><td>olt-nt01</td><td>Sự cố storm 2</td><td>storm</td><td></td></tr><tr class='problem'><td><t></td><td>MINOR</td><td>PROBLEM</td><td>olt-nt01</td><td>Sự cố storm 1</td><td>storm</td><td></td></tr><tr class='problem'><td><t></td><td>MINOR</td><td>PROBLEM</td><td>olt-nt01</td><td>Sự cố storm 0</td><td>storm</td><td></td></tr><tr class='resolved'><td><t></td><td>WARNING</td><td>RESOLVED</td><td>asw-nd01</td><td>Mất gói ICMP cao trên asw-nd01</td><td>not-notified</td><td></td></tr><tr class='problem'><td><t></td><td>WARNING</td><td>PROBLEM</td><td>asw-nd01</td><td>Mất gói ICMP cao trên asw-nd01</td><td>flapping</td><td></td></tr><tr class='resolved'><td><t></td><td>WARNING</td><td>RESOLVED</td><td>asw-nd01</td><td>Mất gói ICMP cao trên asw-nd01</td><td>not-notified</td><td></td></tr><tr class='problem'><td><t></td><td>WARNING</td><td>PROBLEM</td><td>asw-nd01</td><td>Mất gói ICMP cao trên asw-nd01</td><td>storm</td><td>telegram-storm:ok(<ms>)</td></tr><tr class='resolved'><td><t></td><td>WARNING</td><td>RESOLVED</td><td>asw-nd01</td><td>Mất gói ICMP cao trên asw-nd01</td><td></td><td>email:ok(<ms>)</td></tr><tr class='problem'><td><t></td><td>WARNING</td><td>PROBLEM</td><td>asw-nd01</td><td>Mất gói ICMP cao trên asw-nd01</td><td></td><td>email:ok(<ms>)</td></tr><tr class='resolved'><td><t></td><td>WARNING</td><td>RESOLVED</td><td>asw-nd01</td><td>Mất gói ICMP cao trên asw-nd01</td><td></td><td>email:ok(<ms>)</td></tr><tr class='problem'><td><t></td><td>WARNING</td><td>PROBLEM</td><td>asw-nd01</td><td>Mất gói ICMP cao trên asw-nd01</td><td></td><td>email:ok(<ms>)</td></tr><tr class='problem'><td><t></td><td>INFO</td><td>PROBLEM</td><td>core-nt01</td><td>Thông tin</td><td></td><td></td></tr><tr class='resolved'><td><t></td><td>CRITICAL</td><td>RESOLVED</td><td>x</td><td>không có phiếu</td><td>not-notified</td><td></td></tr><tr class='problem'><td><t></td><td>MAJOR</td><td>PROBLEM</td><td>core-nt01</td><td>CPU core-nt01 vượt ngưỡng 80%</td><td></td><td>telegram:failed(<ms>) email:ok(<ms>)</td></tr><tr class='problem'><td><t></td><td>MINOR</td><td>PROBLEM</td><td>core-nt01</td><td>RAM core-nt01 vượt ngưỡng 85%</td><td></td><td>telegram:ok(<ms>) email:ok(<ms>)</td></tr><tr class='problem'><td><t></td><td>MAJOR</td><td>PROBLEM</td><td>agg-nh01</td><td>Interface eth1 trên agg-nh01 bị DOWN</td><td></td><td>telegram:ok(<ms>) sms:ok(<ms>) email:ok(<ms>)</td></tr><tr class='problem'><td><t></td><td>WARNING</td><td>PROBLEM</td><td>agg-nt01</td><td>Băng thông interface eth2 trên agg-nt01 vượt ngưỡng</td><td></td><td>email:ok(<ms>)</td></tr><tr class='resolved'><td><t></td><td>CRITICAL</td><td>RESOLVED</td><td>olt-vg01</td><td>Thiết bị olt-vg01 mất kết nối (không phản hồi ICMP)</td><td></td><td>sms:ok(<ms>) telegram:ok(<ms>) email:ok(<ms>)</td></tr><tr class='problem'><td><t></td><td>CRITICAL</td><td>PROBLEM ⏫</td><td>olt-vg01</td><td>Thiết bị olt-vg01 mất kết nối (không phản hồi ICMP)</td><td></td><td>sms:ok(<ms>) telegram:ok(<ms>)</td></tr><tr class='resolved'><td><t></td><td>MAJOR</td><td>RESOLVED</td><td>agg-nh01</td><td>Interface eth3 trên agg-nh01 bị DOWN</td><td></td><td>telegram:ok(<ms>) sms:ok(<ms>) email:ok(<ms>)</td></tr><tr class='problem'><td><t></td><td>MAJOR</td><td>PROBLEM</td><td>agg-nh01</td><td>Interface eth3 trên agg-nh01 bị DOWN</td><td>duplicate</td><td></td></tr><tr class='problem'><td><t></td><td>MAJOR</td><td>PROBLEM</td><td>agg-nh01</td><td>Interface eth3 trên agg-nh01 bị DOWN</td><td></td><td>telegram:ok(<ms>) sms:ok(<ms>) email:ok(<ms>)</td></tr><tr class='problem'><td><t></td><td>CRITICAL</td><td>PROBLEM</td><td>olt-vg01</td><td>Thiết bị olt-vg01 mất kết nối (không phản hồi ICMP)</td><td>retry</td><td></td></tr><tr class='problem'><td><t></td><td>CRITICAL</td><td>PROBLEM</td><td>olt-vg01</td><td>Thiết bị olt-vg01 mất kết nối (không phản hồi ICMP)</td><td></td><td>sms:ok(<ms>) telegram:ok(<ms>) email:ok(<ms>)</td></tr><tr class='problem'><td><t></td><td>INFO</td><td>PROBLEM</td><td>olt-vg01</td><td>Thông tin</td><td></td><td></td></tr></table></body></html>",
+  "events": [
+   {
+    "deliveries": [],
+    "event_id": "305",
+    "host": "olt-nt01",
+    "host_ip": "172.30.0.99",
+    "id": 28,
+    "is_escalation": 0,
+    "level": "MINOR",
+    "opdata": "",
+    "received_at": "<t>",
+    "severity": 3,
+    "status": "PROBLEM",
+    "suppressed": "storm",
+    "ticket_id": 18,
+    "trigger": "Sự cố storm 5"
+   },
+   {
+    "deliveries": [],
+    "event_id": "304",
+    "host": "olt-nt01",
+    "host_ip": "172.30.0.99",
+    "id": 27,
+    "is_escalation": 0,
+    "level": "MINOR",
+    "opdata": "",
+    "received_at": "<t>",
+    "severity": 3,
+    "status": "PROBLEM",
+    "suppressed": "storm",
+    "ticket_id": 17,
+    "trigger": "Sự cố storm 4"
+   },
+   {
+    "deliveries": [],
+    "event_id": "303",
+    "host": "olt-nt01",
+    "host_ip": "172.30.0.99",
+    "id": 26,
+    "is_escalation": 0,
+    "level": "MINOR",
+    "opdata": "",
+    "received_at": "<t>",
+    "severity": 3,
+    "status": "PROBLEM",
+    "suppressed": "storm",
+    "ticket_id": 16,
+    "trigger": "Sự cố storm 3"
+   },
+   {
+    "deliveries": [],
+    "event_id": "302",
+    "host": "olt-nt01",
+    "host_ip": "172.30.0.99",
+    "id": 25,
+    "is_escalation": 0,
+    "level": "MINOR",
+    "opdata": "",
+    "received_at": "<t>",
+    "severity": 3,
+    "status": "PROBLEM",
+    "suppressed": "storm",
+    "ticket_id": 15,
+    "trigger": "Sự cố storm 2"
+   },
+   {
+    "deliveries": [],
+    "event_id": "301",
+    "host": "olt-nt01",
+    "host_ip": "172.30.0.99",
+    "id": 24,
+    "is_escalation": 0,
+    "level": "MINOR",
+    "opdata": "",
+    "received_at": "<t>",
+    "severity": 3,
+    "status": "PROBLEM",
+    "suppressed": "storm",
+    "ticket_id": 14,
+    "trigger": "Sự cố storm 1"
+   },
+   {
+    "deliveries": [],
+    "event_id": "300",
+    "host": "olt-nt01",
+    "host_ip": "172.30.0.99",
+    "id": 23,
+    "is_escalation": 0,
+    "level": "MINOR",
+    "opdata": "",
+    "received_at": "<t>",
+    "severity": 3,
+    "status": "PROBLEM",
+    "suppressed": "storm",
+    "ticket_id": 13,
+    "trigger": "Sự cố storm 0"
+   },
+   {
+    "deliveries": [],
+    "event_id": "203",
+    "host": "asw-nd01",
+    "host_ip": "172.30.0.99",
+    "id": 22,
+    "is_escalation": 0,
+    "level": "WARNING",
+    "opdata": "",
+    "received_at": "<t>",
+    "severity": 2,
+    "status": "RESOLVED",
+    "suppressed": "not-notified",
+    "ticket_id": 12,
+    "trigger": "Mất gói ICMP cao trên asw-nd01"
+   },
+   {
+    "deliveries": [],
+    "event_id": "203",
+    "host": "asw-nd01",
+    "host_ip": "172.30.0.99",
+    "id": 21,
+    "is_escalation": 0,
+    "level": "WARNING",
+    "opdata": "",
+    "received_at": "<t>",
+    "severity": 2,
+    "status": "PROBLEM",
+    "suppressed": "flapping",
+    "ticket_id": 12,
+    "trigger": "Mất gói ICMP cao trên asw-nd01"
+   },
+   {
+    "deliveries": [],
+    "event_id": "202",
+    "host": "asw-nd01",
+    "host_ip": "172.30.0.99",
+    "id": 20,
+    "is_escalation": 0,
+    "level": "WARNING",
+    "opdata": "",
+    "received_at": "<t>",
+    "severity": 2,
+    "status": "RESOLVED",
+    "suppressed": "not-notified",
+    "ticket_id": 11,
+    "trigger": "Mất gói ICMP cao trên asw-nd01"
+   },
+   {
+    "deliveries": [
+     {
+      "channel": "telegram-storm",
+      "detail": "message_id=8",
+      "latency_ms": "<t>",
+      "sent_at": "<t>",
+      "status": "ok"
+     }
+    ],
+    "event_id": "202",
+    "host": "asw-nd01",
+    "host_ip": "172.30.0.99",
+    "id": 19,
+    "is_escalation": 0,
+    "level": "WARNING",
+    "opdata": "",
+    "received_at": "<t>",
+    "severity": 2,
+    "status": "PROBLEM",
+    "suppressed": "storm",
+    "ticket_id": 11,
+    "trigger": "Mất gói ICMP cao trên asw-nd01"
+   },
+   {
+    "deliveries": [
+     {
+      "channel": "email",
+      "detail": "to=noc@lab.local",
+      "latency_ms": "<t>",
+      "sent_at": "<t>",
+      "status": "ok"
+     }
+    ],
+    "event_id": "201",
+    "host": "asw-nd01",
+    "host_ip": "172.30.0.99",
+    "id": 18,
+    "is_escalation": 0,
+    "level": "WARNING",
+    "opdata": "",
+    "received_at": "<t>",
+    "severity": 2,
+    "status": "RESOLVED",
+    "suppressed": null,
+    "ticket_id": 10,
+    "trigger": "Mất gói ICMP cao trên asw-nd01"
+   },
+   {
+    "deliveries": [
+     {
+      "channel": "email",
+      "detail": "to=noc@lab.local",
+      "latency_ms": "<t>",
+      "sent_at": "<t>",
+      "status": "ok"
+     }
+    ],
+    "event_id": "201",
+    "host": "asw-nd01",
+    "host_ip": "172.30.0.99",
+    "id": 17,
+    "is_escalation": 0,
+    "level": "WARNING",
+    "opdata": "",
+    "received_at": "<t>",
+    "severity": 2,
+    "status": "PROBLEM",
+    "suppressed": null,
+    "ticket_id": 10,
+    "trigger": "Mất gói ICMP cao trên asw-nd01"
+   },
+   {
+    "deliveries": [
+     {
+      "channel": "email",
+      "detail": "to=noc@lab.local",
+      "latency_ms": "<t>",
+      "sent_at": "<t>",
+      "status": "ok"
+     }
+    ],
+    "event_id": "200",
+    "host": "asw-nd01",
+    "host_ip": "172.30.0.99",
+    "id": 16,
+    "is_escalation": 0,
+    "level": "WARNING",
+    "opdata": "",
+    "received_at": "<t>",
+    "severity": 2,
+    "status": "RESOLVED",
+    "suppressed": null,
+    "ticket_id": 9,
+    "trigger": "Mất gói ICMP cao trên asw-nd01"
+   },
+   {
+    "deliveries": [
+     {
+      "channel": "email",
+      "detail": "to=noc@lab.local",
+      "latency_ms": "<t>",
+      "sent_at": "<t>",
+      "status": "ok"
+     }
+    ],
+    "event_id": "200",
+    "host": "asw-nd01",
+    "host_ip": "172.30.0.99",
+    "id": 15,
+    "is_escalation": 0,
+    "level": "WARNING",
+    "opdata": "",
+    "received_at": "<t>",
+    "severity": 2,
+    "status": "PROBLEM",
+    "suppressed": null,
+    "ticket_id": 9,
+    "trigger": "Mất gói ICMP cao trên asw-nd01"
+   },
+   {
+    "deliveries": [],
+    "event_id": "108",
+    "host": "core-nt01",
+    "host_ip": "172.30.0.99",
+    "id": 14,
+    "is_escalation": 0,
+    "level": "INFO",
+    "opdata": "",
+    "received_at": "<t>",
+    "severity": 1,
+    "status": "PROBLEM",
+    "suppressed": null,
+    "ticket_id": 8,
+    "trigger": "Thông tin"
+   },
+   {
+    "deliveries": [],
+    "event_id": "999",
+    "host": "x",
+    "host_ip": "172.30.0.99",
+    "id": 13,
+    "is_escalation": 0,
+    "level": "CRITICAL",
+    "opdata": "",
+    "received_at": "<t>",
+    "severity": 5,
+    "status": "RESOLVED",
+    "suppressed": "not-notified",
+    "ticket_id": null,
+    "trigger": "không có phiếu"
+   },
+   {
+    "deliveries": [
+     {
+      "channel": "telegram",
+      "detail": "HTTP 400: Bad Request: chat not found",
+      "latency_ms": "<t>",
+      "sent_at": "<t>",
+      "status": "failed"
+     },
+     {
+      "channel": "email",
+      "detail": "to=noc@lab.local",
+      "latency_ms": "<t>",
+      "sent_at": "<t>",
+      "status": "ok"
+     }
+    ],
+    "event_id": "107",
+    "host": "core-nt01",
+    "host_ip": "172.30.0.99",
+    "id": 12,
+    "is_escalation": 0,
+    "level": "MAJOR",
+    "opdata": "",
+    "received_at": "<t>",
+    "severity": 4,
+    "status": "PROBLEM",
+    "suppressed": null,
+    "ticket_id": 7,
+    "trigger": "CPU core-nt01 vượt ngưỡng 80%"
+   },
+   {
+    "deliveries": [
+     {
+      "channel": "telegram",
+      "detail": "message_id=7",
+      "latency_ms": "<t>",
+      "sent_at": "<t>",
+      "status": "ok"
+     },
+     {
+      "channel": "email",
+      "detail": "to=noc@lab.local",
+      "latency_ms": "<t>",
+      "sent_at": "<t>",
+      "status": "ok"
+     }
+    ],
+    "event_id": "106",
+    "host": "core-nt01",
+    "host_ip": "172.30.0.99",
+    "id": 11,
+    "is_escalation": 0,
+    "level": "MINOR",
+    "opdata": "",
+    "received_at": "<t>",
+    "severity": 3,
+    "status": "PROBLEM",
+    "suppressed": null,
+    "ticket_id": 6,
+    "trigger": "RAM core-nt01 vượt ngưỡng 85%"
+   },
+   {
+    "deliveries": [
+     {
+      "channel": "telegram",
+      "detail": "message_id=6",
+      "latency_ms": "<t>",
+      "sent_at": "<t>",
+      "status": "ok"
+     },
+     {
+      "channel": "sms",
+      "detail": "to=+84900000001 id=sms-6",
+      "latency_ms": "<t>",
+      "sent_at": "<t>",
+      "status": "ok"
+     },
+     {
+      "channel": "email",
+      "detail": "to=noc@lab.local",
+      "latency_ms": "<t>",
+      "sent_at": "<t>",
+      "status": "ok"
+     }
+    ],
+    "event_id": "105",
+    "host": "agg-nh01",
+    "host_ip": "172.30.0.99",
+    "id": 10,
+    "is_escalation": 0,
+    "level": "MAJOR",
+    "opdata": "",
+    "received_at": "<t>",
+    "severity": 4,
+    "status": "PROBLEM",
+    "suppressed": null,
+    "ticket_id": 5,
+    "trigger": "Interface eth1 trên agg-nh01 bị DOWN"
+   },
+   {
+    "deliveries": [
+     {
+      "channel": "email",
+      "detail": "to=noc@lab.local",
+      "latency_ms": "<t>",
+      "sent_at": "<t>",
+      "status": "ok"
+     }
+    ],
+    "event_id": "104",
+    "host": "agg-nt01",
+    "host_ip": "172.30.0.99",
+    "id": 9,
+    "is_escalation": 0,
+    "level": "WARNING",
+    "opdata": "In: 90 Mbps",
+    "received_at": "<t>",
+    "severity": 2,
+    "status": "PROBLEM",
+    "suppressed": null,
+    "ticket_id": 4,
+    "trigger": "Băng thông interface eth2 trên agg-nt01 vượt ngưỡng"
+   },
+   {
+    "deliveries": [
+     {
+      "channel": "sms",
+      "detail": "to=+84900000001 id=sms-5",
+      "latency_ms": "<t>",
+      "sent_at": "<t>",
+      "status": "ok"
+     },
+     {
+      "channel": "telegram",
+      "detail": "message_id=5",
+      "latency_ms": "<t>",
+      "sent_at": "<t>",
+      "status": "ok"
+     },
+     {
+      "channel": "email",
+      "detail": "to=noc@lab.local",
+      "latency_ms": "<t>",
+      "sent_at": "<t>",
+      "status": "ok"
+     }
+    ],
+    "event_id": "101",
+    "host": "olt-vg01",
+    "host_ip": "172.30.0.99",
+    "id": 8,
+    "is_escalation": 0,
+    "level": "CRITICAL",
+    "opdata": "",
+    "received_at": "<t>",
+    "severity": 5,
+    "status": "RESOLVED",
+    "suppressed": null,
+    "ticket_id": 2,
+    "trigger": "Thiết bị olt-vg01 mất kết nối (không phản hồi ICMP)"
+   },
+   {
+    "deliveries": [
+     {
+      "channel": "sms",
+      "detail": "to=+84900000002 id=sms-4",
+      "latency_ms": "<t>",
+      "sent_at": "<t>",
+      "status": "ok"
+     },
+     {
+      "channel": "telegram",
+      "detail": "message_id=4",
+      "latency_ms": "<t>",
+      "sent_at": "<t>",
+      "status": "ok"
+     }
+    ],
+    "event_id": "101",
+    "host": "olt-vg01",
+    "host_ip": "172.30.0.99",
+    "id": 7,
+    "is_escalation": 1,
+    "level": "CRITICAL",
+    "opdata": "",
+    "received_at": "<t>",
+    "severity": 5,
+    "status": "PROBLEM",
+    "suppressed": null,
+    "ticket_id": 2,
+    "trigger": "Thiết bị olt-vg01 mất kết nối (không phản hồi ICMP)"
+   },
+   {
+    "deliveries": [
+     {
+      "channel": "telegram",
+      "detail": "message_id=3",
+      "latency_ms": "<t>",
+      "sent_at": "<t>",
+      "status": "ok"
+     },
+     {
+      "channel": "sms",
+      "detail": "to=+84900000001 id=sms-3",
+      "latency_ms": "<t>",
+      "sent_at": "<t>",
+      "status": "ok"
+     },
+     {
+      "channel": "email",
+      "detail": "to=noc@lab.local",
+      "latency_ms": "<t>",
+      "sent_at": "<t>",
+      "status": "ok"
+     }
+    ],
+    "event_id": "102",
+    "host": "agg-nh01",
+    "host_ip": "172.30.0.99",
+    "id": 6,
+    "is_escalation": 0,
+    "level": "MAJOR",
+    "opdata": "",
+    "received_at": "<t>",
+    "severity": 4,
+    "status": "RESOLVED",
+    "suppressed": null,
+    "ticket_id": 3,
+    "trigger": "Interface eth3 trên agg-nh01 bị DOWN"
+   },
+   {
+    "deliveries": [],
+    "event_id": "103",
+    "host": "agg-nh01",
+    "host_ip": "172.30.0.99",
+    "id": 5,
+    "is_escalation": 0,
+    "level": "MAJOR",
+    "opdata": "",
+    "received_at": "<t>",
+    "severity": 4,
+    "status": "PROBLEM",
+    "suppressed": "duplicate",
+    "ticket_id": null,
+    "trigger": "Interface eth3 trên agg-nh01 bị DOWN"
+   },
+   {
+    "deliveries": [
+     {
+      "channel": "telegram",
+      "detail": "message_id=2",
+      "latency_ms": "<t>",
+      "sent_at": "<t>",
+      "status": "ok"
+     },
+     {
+      "channel": "sms",
+      "detail": "to=+84900000001 id=sms-2",
+      "latency_ms": "<t>",
+      "sent_at": "<t>",
+      "status": "ok"
+     },
+     {
+      "channel": "email",
+      "detail": "to=noc@lab.local",
+      "latency_ms": "<t>",
+      "sent_at": "<t>",
+      "status": "ok"
+     }
+    ],
+    "event_id": "102",
+    "host": "agg-nh01",
+    "host_ip": "172.30.0.99",
+    "id": 4,
+    "is_escalation": 0,
+    "level": "MAJOR",
+    "opdata": "",
+    "received_at": "<t>",
+    "severity": 4,
+    "status": "PROBLEM",
+    "suppressed": null,
+    "ticket_id": 3,
+    "trigger": "Interface eth3 trên agg-nh01 bị DOWN"
+   },
+   {
+    "deliveries": [],
+    "event_id": "101",
+    "host": "olt-vg01",
+    "host_ip": "172.30.0.99",
+    "id": 3,
+    "is_escalation": 0,
+    "level": "CRITICAL",
+    "opdata": "",
+    "received_at": "<t>",
+    "severity": 5,
+    "status": "PROBLEM",
+    "suppressed": "retry",
+    "ticket_id": null,
+    "trigger": "Thiết bị olt-vg01 mất kết nối (không phản hồi ICMP)"
+   },
+   {
+    "deliveries": [
+     {
+      "channel": "sms",
+      "detail": "to=+84900000001 id=sms-1",
+      "latency_ms": "<t>",
+      "sent_at": "<t>",
+      "status": "ok"
+     },
+     {
+      "channel": "telegram",
+      "detail": "message_id=1",
+      "latency_ms": "<t>",
+      "sent_at": "<t>",
+      "status": "ok"
+     },
+     {
+      "channel": "email",
+      "detail": "to=noc@lab.local",
+      "latency_ms": "<t>",
+      "sent_at": "<t>",
+      "status": "ok"
+     }
+    ],
+    "event_id": "101",
+    "host": "olt-vg01",
+    "host_ip": "172.30.0.99",
+    "id": 2,
+    "is_escalation": 0,
+    "level": "CRITICAL",
+    "opdata": "",
+    "received_at": "<t>",
+    "severity": 5,
+    "status": "PROBLEM",
+    "suppressed": null,
+    "ticket_id": 2,
+    "trigger": "Thiết bị olt-vg01 mất kết nối (không phản hồi ICMP)"
+   },
+   {
+    "deliveries": [],
+    "event_id": "0",
+    "host": "olt-vg01",
+    "host_ip": "172.30.0.99",
+    "id": 1,
+    "is_escalation": 0,
+    "level": "INFO",
+    "opdata": "",
+    "received_at": "<t>",
+    "severity": 1,
+    "status": "PROBLEM",
+    "suppressed": null,
+    "ticket_id": 1,
+    "trigger": "Thông tin"
+   }
+  ],
+  "events_filtered": [
+   {
+    "deliveries": [
+     {
+      "channel": "telegram",
+      "detail": "message_id=3",
+      "latency_ms": "<t>",
+      "sent_at": "<t>",
+      "status": "ok"
+     },
+     {
+      "channel": "sms",
+      "detail": "to=+84900000001 id=sms-3",
+      "latency_ms": "<t>",
+      "sent_at": "<t>",
+      "status": "ok"
+     },
+     {
+      "channel": "email",
+      "detail": "to=noc@lab.local",
+      "latency_ms": "<t>",
+      "sent_at": "<t>",
+      "status": "ok"
+     }
+    ],
+    "event_id": "102",
+    "host": "agg-nh01",
+    "host_ip": "172.30.0.99",
+    "id": 6,
+    "is_escalation": 0,
+    "level": "MAJOR",
+    "opdata": "",
+    "received_at": "<t>",
+    "severity": 4,
+    "status": "RESOLVED",
+    "suppressed": null,
+    "ticket_id": 3,
+    "trigger": "Interface eth3 trên agg-nh01 bị DOWN"
+   }
+  ],
+  "stats": {
+   "channel_latency_ms": [
+    {
+     "avg_ms": "<t>",
+     "channel": "email",
+     "max_ms": "<t>",
+     "n": 12
+    },
+    {
+     "avg_ms": "<t>",
+     "channel": "sms",
+     "max_ms": "<t>",
+     "n": 6
+    },
+    {
+     "avg_ms": "<t>",
+     "channel": "telegram",
+     "max_ms": "<t>",
+     "n": 7
+    },
+    {
+     "avg_ms": "<t>",
+     "channel": "telegram-storm",
+     "max_ms": "<t>",
+     "n": 1
+    }
+   ],
+   "events": [
+    {
+     "level": "CRITICAL",
+     "n": 3,
+     "status": "PROBLEM"
+    },
+    {
+     "level": "CRITICAL",
+     "n": 2,
+     "status": "RESOLVED"
+    },
+    {
+     "level": "INFO",
+     "n": 2,
+     "status": "PROBLEM"
+    },
+    {
+     "level": "MAJOR",
+     "n": 4,
+     "status": "PROBLEM"
+    },
+    {
+     "level": "MAJOR",
+     "n": 1,
+     "status": "RESOLVED"
+    },
+    {
+     "level": "MINOR",
+     "n": 7,
+     "status": "PROBLEM"
+    },
+    {
+     "level": "WARNING",
+     "n": 5,
+     "status": "PROBLEM"
+    },
+    {
+     "level": "WARNING",
+     "n": 4,
+     "status": "RESOLVED"
+    }
+   ],
+   "mttr_s": "<t>",
+   "open_tickets": 12
+  },
+  "tickets": [
+   {
+    "closed_at": null,
+    "duration_s": "<t>",
+    "event_id": "305",
+    "host": "olt-nt01",
+    "id": 18,
+    "level": "MINOR",
+    "notified": 0,
+    "opened_at": "<t>",
+    "status": "OPEN",
+    "trigger": "Sự cố storm 5"
+   },
+   {
+    "closed_at": null,
+    "duration_s": "<t>",
+    "event_id": "304",
+    "host": "olt-nt01",
+    "id": 17,
+    "level": "MINOR",
+    "notified": 0,
+    "opened_at": "<t>",
+    "status": "OPEN",
+    "trigger": "Sự cố storm 4"
+   },
+   {
+    "closed_at": null,
+    "duration_s": "<t>",
+    "event_id": "303",
+    "host": "olt-nt01",
+    "id": 16,
+    "level": "MINOR",
+    "notified": 0,
+    "opened_at": "<t>",
+    "status": "OPEN",
+    "trigger": "Sự cố storm 3"
+   },
+   {
+    "closed_at": null,
+    "duration_s": "<t>",
+    "event_id": "302",
+    "host": "olt-nt01",
+    "id": 15,
+    "level": "MINOR",
+    "notified": 0,
+    "opened_at": "<t>",
+    "status": "OPEN",
+    "trigger": "Sự cố storm 2"
+   },
+   {
+    "closed_at": null,
+    "duration_s": "<t>",
+    "event_id": "301",
+    "host": "olt-nt01",
+    "id": 14,
+    "level": "MINOR",
+    "notified": 0,
+    "opened_at": "<t>",
+    "status": "OPEN",
+    "trigger": "Sự cố storm 1"
+   },
+   {
+    "closed_at": null,
+    "duration_s": "<t>",
+    "event_id": "300",
+    "host": "olt-nt01",
+    "id": 13,
+    "level": "MINOR",
+    "notified": 0,
+    "opened_at": "<t>",
+    "status": "OPEN",
+    "trigger": "Sự cố storm 0"
+   },
+   {
+    "closed_at": "<t>",
+    "duration_s": "<t>",
+    "event_id": "203",
+    "host": "asw-nd01",
+    "id": 12,
+    "level": "WARNING",
+    "notified": 0,
+    "opened_at": "<t>",
+    "status": "CLOSED",
+    "trigger": "Mất gói ICMP cao trên asw-nd01"
+   },
+   {
+    "closed_at": "<t>",
+    "duration_s": "<t>",
+    "event_id": "202",
+    "host": "asw-nd01",
+    "id": 11,
+    "level": "WARNING",
+    "notified": 0,
+    "opened_at": "<t>",
+    "status": "CLOSED",
+    "trigger": "Mất gói ICMP cao trên asw-nd01"
+   },
+   {
+    "closed_at": "<t>",
+    "duration_s": "<t>",
+    "event_id": "201",
+    "host": "asw-nd01",
+    "id": 10,
+    "level": "WARNING",
+    "notified": 1,
+    "opened_at": "<t>",
+    "status": "CLOSED",
+    "trigger": "Mất gói ICMP cao trên asw-nd01"
+   },
+   {
+    "closed_at": "<t>",
+    "duration_s": "<t>",
+    "event_id": "200",
+    "host": "asw-nd01",
+    "id": 9,
+    "level": "WARNING",
+    "notified": 1,
+    "opened_at": "<t>",
+    "status": "CLOSED",
+    "trigger": "Mất gói ICMP cao trên asw-nd01"
+   },
+   {
+    "closed_at": null,
+    "duration_s": "<t>",
+    "event_id": "108",
+    "host": "core-nt01",
+    "id": 8,
+    "level": "INFO",
+    "notified": 0,
+    "opened_at": "<t>",
+    "status": "OPEN",
+    "trigger": "Thông tin"
+   },
+   {
+    "closed_at": null,
+    "duration_s": "<t>",
+    "event_id": "107",
+    "host": "core-nt01",
+    "id": 7,
+    "level": "MAJOR",
+    "notified": 1,
+    "opened_at": "<t>",
+    "status": "OPEN",
+    "trigger": "CPU core-nt01 vượt ngưỡng 80%"
+   },
+   {
+    "closed_at": null,
+    "duration_s": "<t>",
+    "event_id": "106",
+    "host": "core-nt01",
+    "id": 6,
+    "level": "MINOR",
+    "notified": 1,
+    "opened_at": "<t>",
+    "status": "OPEN",
+    "trigger": "RAM core-nt01 vượt ngưỡng 85%"
+   },
+   {
+    "closed_at": null,
+    "duration_s": "<t>",
+    "event_id": "105",
+    "host": "agg-nh01",
+    "id": 5,
+    "level": "MAJOR",
+    "notified": 1,
+    "opened_at": "<t>",
+    "status": "OPEN",
+    "trigger": "Interface eth1 trên agg-nh01 bị DOWN"
+   },
+   {
+    "closed_at": null,
+    "duration_s": "<t>",
+    "event_id": "104",
+    "host": "agg-nt01",
+    "id": 4,
+    "level": "WARNING",
+    "notified": 1,
+    "opened_at": "<t>",
+    "status": "OPEN",
+    "trigger": "Băng thông interface eth2 trên agg-nt01 vượt ngưỡng"
+   },
+   {
+    "closed_at": "<t>",
+    "duration_s": "<t>",
+    "event_id": "102",
+    "host": "agg-nh01",
+    "id": 3,
+    "level": "MAJOR",
+    "notified": 1,
+    "opened_at": "<t>",
+    "status": "CLOSED",
+    "trigger": "Interface eth3 trên agg-nh01 bị DOWN"
+   },
+   {
+    "closed_at": "<t>",
+    "duration_s": "<t>",
+    "event_id": "101",
+    "host": "olt-vg01",
+    "id": 2,
+    "level": "CRITICAL",
+    "notified": 1,
+    "opened_at": "<t>",
+    "status": "CLOSED",
+    "trigger": "Thiết bị olt-vg01 mất kết nối (không phản hồi ICMP)"
+   },
+   {
+    "closed_at": null,
+    "duration_s": "<t>",
+    "event_id": "0",
+    "host": "olt-vg01",
+    "id": 1,
+    "level": "INFO",
+    "notified": 0,
+    "opened_at": "<t>",
+    "status": "OPEN",
+    "trigger": "Thông tin"
+   }
+  ],
+  "tickets_open": [
+   {
+    "closed_at": null,
+    "duration_s": "<t>",
+    "event_id": "305",
+    "host": "olt-nt01",
+    "id": 18,
+    "level": "MINOR",
+    "notified": 0,
+    "opened_at": "<t>",
+    "status": "OPEN",
+    "trigger": "Sự cố storm 5"
+   },
+   {
+    "closed_at": null,
+    "duration_s": "<t>",
+    "event_id": "304",
+    "host": "olt-nt01",
+    "id": 17,
+    "level": "MINOR",
+    "notified": 0,
+    "opened_at": "<t>",
+    "status": "OPEN",
+    "trigger": "Sự cố storm 4"
+   },
+   {
+    "closed_at": null,
+    "duration_s": "<t>",
+    "event_id": "303",
+    "host": "olt-nt01",
+    "id": 16,
+    "level": "MINOR",
+    "notified": 0,
+    "opened_at": "<t>",
+    "status": "OPEN",
+    "trigger": "Sự cố storm 3"
+   },
+   {
+    "closed_at": null,
+    "duration_s": "<t>",
+    "event_id": "302",
+    "host": "olt-nt01",
+    "id": 15,
+    "level": "MINOR",
+    "notified": 0,
+    "opened_at": "<t>",
+    "status": "OPEN",
+    "trigger": "Sự cố storm 2"
+   },
+   {
+    "closed_at": null,
+    "duration_s": "<t>",
+    "event_id": "301",
+    "host": "olt-nt01",
+    "id": 14,
+    "level": "MINOR",
+    "notified": 0,
+    "opened_at": "<t>",
+    "status": "OPEN",
+    "trigger": "Sự cố storm 1"
+   },
+   {
+    "closed_at": null,
+    "duration_s": "<t>",
+    "event_id": "300",
+    "host": "olt-nt01",
+    "id": 13,
+    "level": "MINOR",
+    "notified": 0,
+    "opened_at": "<t>",
+    "status": "OPEN",
+    "trigger": "Sự cố storm 0"
+   },
+   {
+    "closed_at": null,
+    "duration_s": "<t>",
+    "event_id": "108",
+    "host": "core-nt01",
+    "id": 8,
+    "level": "INFO",
+    "notified": 0,
+    "opened_at": "<t>",
+    "status": "OPEN",
+    "trigger": "Thông tin"
+   },
+   {
+    "closed_at": null,
+    "duration_s": "<t>",
+    "event_id": "107",
+    "host": "core-nt01",
+    "id": 7,
+    "level": "MAJOR",
+    "notified": 1,
+    "opened_at": "<t>",
+    "status": "OPEN",
+    "trigger": "CPU core-nt01 vượt ngưỡng 80%"
+   },
+   {
+    "closed_at": null,
+    "duration_s": "<t>",
+    "event_id": "106",
+    "host": "core-nt01",
+    "id": 6,
+    "level": "MINOR",
+    "notified": 1,
+    "opened_at": "<t>",
+    "status": "OPEN",
+    "trigger": "RAM core-nt01 vượt ngưỡng 85%"
+   },
+   {
+    "closed_at": null,
+    "duration_s": "<t>",
+    "event_id": "105",
+    "host": "agg-nh01",
+    "id": 5,
+    "level": "MAJOR",
+    "notified": 1,
+    "opened_at": "<t>",
+    "status": "OPEN",
+    "trigger": "Interface eth1 trên agg-nh01 bị DOWN"
+   },
+   {
+    "closed_at": null,
+    "duration_s": "<t>",
+    "event_id": "104",
+    "host": "agg-nt01",
+    "id": 4,
+    "level": "WARNING",
+    "notified": 1,
+    "opened_at": "<t>",
+    "status": "OPEN",
+    "trigger": "Băng thông interface eth2 trên agg-nt01 vượt ngưỡng"
+   },
+   {
+    "closed_at": null,
+    "duration_s": "<t>",
+    "event_id": "0",
+    "host": "olt-vg01",
+    "id": 1,
+    "level": "INFO",
+    "notified": 0,
+    "opened_at": "<t>",
+    "status": "OPEN",
+    "trigger": "Thông tin"
+   }
+  ]
+ },
+ "bad_token": 401,
+ "health": {
+  "status": "ok"
+ },
+ "noc": {
+  "alerts": [
+   {
+    "deliveries": [],
+    "event_id": "305",
+    "host": "olt-nt01",
+    "host_ip": "172.30.0.99",
+    "id": 28,
+    "is_escalation": 0,
+    "level": "MINOR",
+    "opdata": "",
+    "received_at": "<t>",
+    "severity": 3,
+    "status": "PROBLEM",
+    "suppressed": "storm",
+    "ticket_id": 18,
+    "trigger": "Sự cố storm 5"
+   },
+   {
+    "deliveries": [],
+    "event_id": "304",
+    "host": "olt-nt01",
+    "host_ip": "172.30.0.99",
+    "id": 27,
+    "is_escalation": 0,
+    "level": "MINOR",
+    "opdata": "",
+    "received_at": "<t>",
+    "severity": 3,
+    "status": "PROBLEM",
+    "suppressed": "storm",
+    "ticket_id": 17,
+    "trigger": "Sự cố storm 4"
+   },
+   {
+    "deliveries": [],
+    "event_id": "303",
+    "host": "olt-nt01",
+    "host_ip": "172.30.0.99",
+    "id": 26,
+    "is_escalation": 0,
+    "level": "MINOR",
+    "opdata": "",
+    "received_at": "<t>",
+    "severity": 3,
+    "status": "PROBLEM",
+    "suppressed": "storm",
+    "ticket_id": 16,
+    "trigger": "Sự cố storm 3"
+   },
+   {
+    "deliveries": [],
+    "event_id": "302",
+    "host": "olt-nt01",
+    "host_ip": "172.30.0.99",
+    "id": 25,
+    "is_escalation": 0,
+    "level": "MINOR",
+    "opdata": "",
+    "received_at": "<t>",
+    "severity": 3,
+    "status": "PROBLEM",
+    "suppressed": "storm",
+    "ticket_id": 15,
+    "trigger": "Sự cố storm 2"
+   },
+   {
+    "deliveries": [],
+    "event_id": "301",
+    "host": "olt-nt01",
+    "host_ip": "172.30.0.99",
+    "id": 24,
+    "is_escalation": 0,
+    "level": "MINOR",
+    "opdata": "",
+    "received_at": "<t>",
+    "severity": 3,
+    "status": "PROBLEM",
+    "suppressed": "storm",
+    "ticket_id": 14,
+    "trigger": "Sự cố storm 1"
+   },
+   {
+    "deliveries": [],
+    "event_id": "300",
+    "host": "olt-nt01",
+    "host_ip": "172.30.0.99",
+    "id": 23,
+    "is_escalation": 0,
+    "level": "MINOR",
+    "opdata": "",
+    "received_at": "<t>",
+    "severity": 3,
+    "status": "PROBLEM",
+    "suppressed": "storm",
+    "ticket_id": 13,
+    "trigger": "Sự cố storm 0"
+   },
+   {
+    "deliveries": [],
+    "event_id": "203",
+    "host": "asw-nd01",
+    "host_ip": "172.30.0.99",
+    "id": 22,
+    "is_escalation": 0,
+    "level": "WARNING",
+    "opdata": "",
+    "received_at": "<t>",
+    "severity": 2,
+    "status": "RESOLVED",
+    "suppressed": "not-notified",
+    "ticket_id": 12,
+    "trigger": "Mất gói ICMP cao trên asw-nd01"
+   },
+   {
+    "deliveries": [],
+    "event_id": "203",
+    "host": "asw-nd01",
+    "host_ip": "172.30.0.99",
+    "id": 21,
+    "is_escalation": 0,
+    "level": "WARNING",
+    "opdata": "",
+    "received_at": "<t>",
+    "severity": 2,
+    "status": "PROBLEM",
+    "suppressed": "flapping",
+    "ticket_id": 12,
+    "trigger": "Mất gói ICMP cao trên asw-nd01"
+   },
+   {
+    "deliveries": [],
+    "event_id": "202",
+    "host": "asw-nd01",
+    "host_ip": "172.30.0.99",
+    "id": 20,
+    "is_escalation": 0,
+    "level": "WARNING",
+    "opdata": "",
+    "received_at": "<t>",
+    "severity": 2,
+    "status": "RESOLVED",
+    "suppressed": "not-notified",
+    "ticket_id": 11,
+    "trigger": "Mất gói ICMP cao trên asw-nd01"
+   },
+   {
+    "deliveries": [
+     {
+      "channel": "telegram-storm",
+      "detail": "message_id=8",
+      "latency_ms": "<t>",
+      "sent_at": "<t>",
+      "status": "ok"
+     }
+    ],
+    "event_id": "202",
+    "host": "asw-nd01",
+    "host_ip": "172.30.0.99",
+    "id": 19,
+    "is_escalation": 0,
+    "level": "WARNING",
+    "opdata": "",
+    "received_at": "<t>",
+    "severity": 2,
+    "status": "PROBLEM",
+    "suppressed": "storm",
+    "ticket_id": 11,
+    "trigger": "Mất gói ICMP cao trên asw-nd01"
+   },
+   {
+    "deliveries": [
+     {
+      "channel": "email",
+      "detail": "to=noc@lab.local",
+      "latency_ms": "<t>",
+      "sent_at": "<t>",
+      "status": "ok"
+     }
+    ],
+    "event_id": "201",
+    "host": "asw-nd01",
+    "host_ip": "172.30.0.99",
+    "id": 18,
+    "is_escalation": 0,
+    "level": "WARNING",
+    "opdata": "",
+    "received_at": "<t>",
+    "severity": 2,
+    "status": "RESOLVED",
+    "suppressed": null,
+    "ticket_id": 10,
+    "trigger": "Mất gói ICMP cao trên asw-nd01"
+   },
+   {
+    "deliveries": [
+     {
+      "channel": "email",
+      "detail": "to=noc@lab.local",
+      "latency_ms": "<t>",
+      "sent_at": "<t>",
+      "status": "ok"
+     }
+    ],
+    "event_id": "201",
+    "host": "asw-nd01",
+    "host_ip": "172.30.0.99",
+    "id": 17,
+    "is_escalation": 0,
+    "level": "WARNING",
+    "opdata": "",
+    "received_at": "<t>",
+    "severity": 2,
+    "status": "PROBLEM",
+    "suppressed": null,
+    "ticket_id": 10,
+    "trigger": "Mất gói ICMP cao trên asw-nd01"
+   },
+   {
+    "deliveries": [
+     {
+      "channel": "email",
+      "detail": "to=noc@lab.local",
+      "latency_ms": "<t>",
+      "sent_at": "<t>",
+      "status": "ok"
+     }
+    ],
+    "event_id": "200",
+    "host": "asw-nd01",
+    "host_ip": "172.30.0.99",
+    "id": 16,
+    "is_escalation": 0,
+    "level": "WARNING",
+    "opdata": "",
+    "received_at": "<t>",
+    "severity": 2,
+    "status": "RESOLVED",
+    "suppressed": null,
+    "ticket_id": 9,
+    "trigger": "Mất gói ICMP cao trên asw-nd01"
+   },
+   {
+    "deliveries": [
+     {
+      "channel": "email",
+      "detail": "to=noc@lab.local",
+      "latency_ms": "<t>",
+      "sent_at": "<t>",
+      "status": "ok"
+     }
+    ],
+    "event_id": "200",
+    "host": "asw-nd01",
+    "host_ip": "172.30.0.99",
+    "id": 15,
+    "is_escalation": 0,
+    "level": "WARNING",
+    "opdata": "",
+    "received_at": "<t>",
+    "severity": 2,
+    "status": "PROBLEM",
+    "suppressed": null,
+    "ticket_id": 9,
+    "trigger": "Mất gói ICMP cao trên asw-nd01"
+   },
+   {
+    "deliveries": [],
+    "event_id": "108",
+    "host": "core-nt01",
+    "host_ip": "172.30.0.99",
+    "id": 14,
+    "is_escalation": 0,
+    "level": "INFO",
+    "opdata": "",
+    "received_at": "<t>",
+    "severity": 1,
+    "status": "PROBLEM",
+    "suppressed": null,
+    "ticket_id": 8,
+    "trigger": "Thông tin"
+   },
+   {
+    "deliveries": [],
+    "event_id": "999",
+    "host": "x",
+    "host_ip": "172.30.0.99",
+    "id": 13,
+    "is_escalation": 0,
+    "level": "CRITICAL",
+    "opdata": "",
+    "received_at": "<t>",
+    "severity": 5,
+    "status": "RESOLVED",
+    "suppressed": "not-notified",
+    "ticket_id": null,
+    "trigger": "không có phiếu"
+   },
+   {
+    "deliveries": [
+     {
+      "channel": "telegram",
+      "detail": "HTTP 400: Bad Request: chat not found",
+      "latency_ms": "<t>",
+      "sent_at": "<t>",
+      "status": "failed"
+     },
+     {
+      "channel": "email",
+      "detail": "to=noc@lab.local",
+      "latency_ms": "<t>",
+      "sent_at": "<t>",
+      "status": "ok"
+     }
+    ],
+    "event_id": "107",
+    "host": "core-nt01",
+    "host_ip": "172.30.0.99",
+    "id": 12,
+    "is_escalation": 0,
+    "level": "MAJOR",
+    "opdata": "",
+    "received_at": "<t>",
+    "severity": 4,
+    "status": "PROBLEM",
+    "suppressed": null,
+    "ticket_id": 7,
+    "trigger": "CPU core-nt01 vượt ngưỡng 80%"
+   },
+   {
+    "deliveries": [
+     {
+      "channel": "telegram",
+      "detail": "message_id=7",
+      "latency_ms": "<t>",
+      "sent_at": "<t>",
+      "status": "ok"
+     },
+     {
+      "channel": "email",
+      "detail": "to=noc@lab.local",
+      "latency_ms": "<t>",
+      "sent_at": "<t>",
+      "status": "ok"
+     }
+    ],
+    "event_id": "106",
+    "host": "core-nt01",
+    "host_ip": "172.30.0.99",
+    "id": 11,
+    "is_escalation": 0,
+    "level": "MINOR",
+    "opdata": "",
+    "received_at": "<t>",
+    "severity": 3,
+    "status": "PROBLEM",
+    "suppressed": null,
+    "ticket_id": 6,
+    "trigger": "RAM core-nt01 vượt ngưỡng 85%"
+   },
+   {
+    "deliveries": [
+     {
+      "channel": "telegram",
+      "detail": "message_id=6",
+      "latency_ms": "<t>",
+      "sent_at": "<t>",
+      "status": "ok"
+     },
+     {
+      "channel": "sms",
+      "detail": "to=+84900000001 id=sms-6",
+      "latency_ms": "<t>",
+      "sent_at": "<t>",
+      "status": "ok"
+     },
+     {
+      "channel": "email",
+      "detail": "to=noc@lab.local",
+      "latency_ms": "<t>",
+      "sent_at": "<t>",
+      "status": "ok"
+     }
+    ],
+    "event_id": "105",
+    "host": "agg-nh01",
+    "host_ip": "172.30.0.99",
+    "id": 10,
+    "is_escalation": 0,
+    "level": "MAJOR",
+    "opdata": "",
+    "received_at": "<t>",
+    "severity": 4,
+    "status": "PROBLEM",
+    "suppressed": null,
+    "ticket_id": 5,
+    "trigger": "Interface eth1 trên agg-nh01 bị DOWN"
+   },
+   {
+    "deliveries": [
+     {
+      "channel": "email",
+      "detail": "to=noc@lab.local",
+      "latency_ms": "<t>",
+      "sent_at": "<t>",
+      "status": "ok"
+     }
+    ],
+    "event_id": "104",
+    "host": "agg-nt01",
+    "host_ip": "172.30.0.99",
+    "id": 9,
+    "is_escalation": 0,
+    "level": "WARNING",
+    "opdata": "In: 90 Mbps",
+    "received_at": "<t>",
+    "severity": 2,
+    "status": "PROBLEM",
+    "suppressed": null,
+    "ticket_id": 4,
+    "trigger": "Băng thông interface eth2 trên agg-nt01 vượt ngưỡng"
+   },
+   {
+    "deliveries": [
+     {
+      "channel": "sms",
+      "detail": "to=+84900000001 id=sms-5",
+      "latency_ms": "<t>",
+      "sent_at": "<t>",
+      "status": "ok"
+     },
+     {
+      "channel": "telegram",
+      "detail": "message_id=5",
+      "latency_ms": "<t>",
+      "sent_at": "<t>",
+      "status": "ok"
+     },
+     {
+      "channel": "email",
+      "detail": "to=noc@lab.local",
+      "latency_ms": "<t>",
+      "sent_at": "<t>",
+      "status": "ok"
+     }
+    ],
+    "event_id": "101",
+    "host": "olt-vg01",
+    "host_ip": "172.30.0.99",
+    "id": 8,
+    "is_escalation": 0,
+    "level": "CRITICAL",
+    "opdata": "",
+    "received_at": "<t>",
+    "severity": 5,
+    "status": "RESOLVED",
+    "suppressed": null,
+    "ticket_id": 2,
+    "trigger": "Thiết bị olt-vg01 mất kết nối (không phản hồi ICMP)"
+   },
+   {
+    "deliveries": [
+     {
+      "channel": "sms",
+      "detail": "to=+84900000002 id=sms-4",
+      "latency_ms": "<t>",
+      "sent_at": "<t>",
+      "status": "ok"
+     },
+     {
+      "channel": "telegram",
+      "detail": "message_id=4",
+      "latency_ms": "<t>",
+      "sent_at": "<t>",
+      "status": "ok"
+     }
+    ],
+    "event_id": "101",
+    "host": "olt-vg01",
+    "host_ip": "172.30.0.99",
+    "id": 7,
+    "is_escalation": 1,
+    "level": "CRITICAL",
+    "opdata": "",
+    "received_at": "<t>",
+    "severity": 5,
+    "status": "PROBLEM",
+    "suppressed": null,
+    "ticket_id": 2,
+    "trigger": "Thiết bị olt-vg01 mất kết nối (không phản hồi ICMP)"
+   },
+   {
+    "deliveries": [
+     {
+      "channel": "telegram",
+      "detail": "message_id=3",
+      "latency_ms": "<t>",
+      "sent_at": "<t>",
+      "status": "ok"
+     },
+     {
+      "channel": "sms",
+      "detail": "to=+84900000001 id=sms-3",
+      "latency_ms": "<t>",
+      "sent_at": "<t>",
+      "status": "ok"
+     },
+     {
+      "channel": "email",
+      "detail": "to=noc@lab.local",
+      "latency_ms": "<t>",
+      "sent_at": "<t>",
+      "status": "ok"
+     }
+    ],
+    "event_id": "102",
+    "host": "agg-nh01",
+    "host_ip": "172.30.0.99",
+    "id": 6,
+    "is_escalation": 0,
+    "level": "MAJOR",
+    "opdata": "",
+    "received_at": "<t>",
+    "severity": 4,
+    "status": "RESOLVED",
+    "suppressed": null,
+    "ticket_id": 3,
+    "trigger": "Interface eth3 trên agg-nh01 bị DOWN"
+   },
+   {
+    "deliveries": [],
+    "event_id": "103",
+    "host": "agg-nh01",
+    "host_ip": "172.30.0.99",
+    "id": 5,
+    "is_escalation": 0,
+    "level": "MAJOR",
+    "opdata": "",
+    "received_at": "<t>",
+    "severity": 4,
+    "status": "PROBLEM",
+    "suppressed": "duplicate",
+    "ticket_id": null,
+    "trigger": "Interface eth3 trên agg-nh01 bị DOWN"
+   },
+   {
+    "deliveries": [
+     {
+      "channel": "telegram",
+      "detail": "message_id=2",
+      "latency_ms": "<t>",
+      "sent_at": "<t>",
+      "status": "ok"
+     },
+     {
+      "channel": "sms",
+      "detail": "to=+84900000001 id=sms-2",
+      "latency_ms": "<t>",
+      "sent_at": "<t>",
+      "status": "ok"
+     },
+     {
+      "channel": "email",
+      "detail": "to=noc@lab.local",
+      "latency_ms": "<t>",
+      "sent_at": "<t>",
+      "status": "ok"
+     }
+    ],
+    "event_id": "102",
+    "host": "agg-nh01",
+    "host_ip": "172.30.0.99",
+    "id": 4,
+    "is_escalation": 0,
+    "level": "MAJOR",
+    "opdata": "",
+    "received_at": "<t>",
+    "severity": 4,
+    "status": "PROBLEM",
+    "suppressed": null,
+    "ticket_id": 3,
+    "trigger": "Interface eth3 trên agg-nh01 bị DOWN"
+   }
+  ],
+  "channels_config": {
+   "email": "mail.test",
+   "sms": "android",
+   "telegram": "on"
+  },
+  "channels_today": {
+   "email": {
+    "ok": 12
+   },
+   "sms": {
+    "ok": 6
+   },
+   "telegram": {
+    "failed": 1,
+    "ok": 7
+   },
+   "telegram-storm": {
+    "ok": 1
+   }
+  },
+  "hosts": [
+   {
+    "address": "50 Lê Thánh Tôn, phường Nha Trang",
+    "area": "Nha Trang",
+    "cpu": 12.5,
+    "descr": "Linux core-nt01",
+    "host": "core-nt01",
+    "icon": "router",
+    "interfaces": {
+     "eth1": {
+      "in": 7000.0,
+      "out": 16000.0,
+      "peer": "→ agg-nt01 (Aggregation Switch (MAN-E), POP Nha Trang)",
+      "status": 1
+     },
+     "eth2": {
+      "in": 10000.0,
+      "out": 22000.0,
+      "peer": "→ agg-nh01 (Aggregation Switch (MAN-E), POP Ninh Hòa)",
+      "status": 1
+     }
+    },
+    "ip": "172.30.0.101",
+    "lat": 12.2433,
+    "layer": "core",
+    "lon": 109.1937,
+    "loss": 0.0,
+    "mem": 40.0,
+    "onu_online": null,
+    "onu_total": null,
+    "role": "Core Router (IP/MPLS)",
+    "rtt_ms": 2.1,
+    "series": {
+     "cpu": [
+      [
+       1700000000,
+       40.0
+      ],
+      [
+       1700000010,
+       41.0
+      ],
+      [
+       1700000020,
+       42.0
+      ]
+     ],
+     "mem": [
+      [
+       1700000000,
+       50.0
+      ],
+      [
+       1700000010,
+       51.0
+      ],
+      [
+       1700000020,
+       52.0
+      ]
+     ]
+    },
+    "severity": 0,
+    "site": "Trụ sở VNPT Khánh Hòa",
+    "snmp": "1",
+    "status": "up",
+    "uptime": null
+   },
+   {
+    "address": "01 Hùng Vương, phường Nha Trang",
+    "area": "Nha Trang",
+    "cpu": 12.5,
+    "descr": "Linux agg-nt01",
+    "host": "agg-nt01",
+    "icon": "switch",
+    "interfaces": {
+     "eth1": {
+      "in": 19000.0,
+      "out": 40000.0,
+      "peer": "uplink → core-nt01 (Core Router (IP/MPLS), Trụ sở VNPT Khánh Hòa)",
+      "status": 1
+     },
+     "eth2": {
+      "in": 22000.0,
+      "out": 46000.0,
+      "peer": "→ olt-nt01 (OLT GPON, Trạm OLT Nha Trang)",
+      "status": 1
+     },
+     "eth3": {
+      "in": 25000.0,
+      "out": 52000.0,
+      "peer": "→ asw-vl01 (Access Switch, Trạm lân cận Vĩnh Lương)",
+      "status": 1
+     }
+    },
+    "ip": "172.30.0.111",
+    "label_side": "left",
+    "lat": 12.2372,
+    "layer": "agg",
+    "lon": 109.1962,
+    "loss": 0.0,
+    "mem": 40.0,
+    "onu_online": null,
+    "onu_total": null,
+    "role": "Aggregation Switch (MAN-E)",
+    "rtt_ms": 2.1,
+    "series": {
+     "cpu": [
+      [
+       1700000000,
+       160.0
+      ],
+      [
+       1700000010,
+       161.0
+      ],
+      [
+       1700000020,
+       162.0
+      ]
+     ],
+     "mem": [
+      [
+       1700000000,
+       170.0
+      ],
+      [
+       1700000010,
+       171.0
+      ],
+      [
+       1700000020,
+       172.0
+      ]
+     ]
+    },
+    "severity": 0,
+    "site": "POP Nha Trang",
+    "snmp": "1",
+    "status": "up",
+    "uptime": null
+   },
+   {
+    "address": "44 Điện Biên Phủ, Nha Trang",
+    "area": "Nha Trang",
+    "cpu": 12.5,
+    "descr": "Linux olt-nt01",
+    "host": "olt-nt01",
+    "icon": "olt",
+    "interfaces": {
+     "eth1": {
+      "in": 34000.0,
+      "out": 70000.0,
+      "peer": "uplink → agg-nt01 (Aggregation Switch (MAN-E), POP Nha Trang)",
+      "status": 1
+     }
+    },
+    "ip": "172.30.0.112",
+    "lat": 12.264,
+    "layer": "access",
+    "lon": 109.189,
+    "loss": 0.0,
+    "mem": 40.0,
+    "onu_online": null,
+    "onu_total": null,
+    "role": "OLT GPON",
+    "rtt_ms": 2.1,
+    "series": {
+     "cpu": [
+      [
+       1700000000,
+       310.0
+      ],
+      [
+       1700000010,
+       311.0
+      ],
+      [
+       1700000020,
+       312.0
+      ]
+     ],
+     "mem": [
+      [
+       1700000000,
+       320.0
+      ],
+      [
+       1700000010,
+       321.0
+      ],
+      [
+       1700000020,
+       322.0
+      ]
+     ]
+    },
+    "severity": 0,
+    "site": "Trạm OLT Nha Trang",
+    "snmp": "1",
+    "status": "up",
+    "uptime": null
+   },
+   {
+    "address": "Khu vực Vĩnh Lương, Nha Trang",
+    "area": "Nha Trang",
+    "cpu": 12.5,
+    "descr": "Linux asw-vl01",
+    "host": "asw-vl01",
+    "icon": "access",
+    "interfaces": {
+     "eth1": {
+      "in": 43000.0,
+      "out": 88000.0,
+      "peer": "uplink → agg-nt01 (Aggregation Switch (MAN-E), POP Nha Trang)",
+      "status": 1
+     }
+    },
+    "ip": "172.30.0.113",
+    "lat": 12.336,
+    "layer": "access",
+    "lon": 109.201,
+    "loss": 0.0,
+    "mem": 40.0,
+    "onu_online": null,
+    "onu_total": null,
+    "role": "Access Switch",
+    "rtt_ms": 2.1,
+    "series": {
+     "cpu": [
+      [
+       1700000000,
+       400.0
+      ],
+      [
+       1700000010,
+       401.0
+      ],
+      [
+       1700000020,
+       402.0
+      ]
+     ],
+     "mem": [
+      [
+       1700000000,
+       410.0
+      ],
+      [
+       1700000010,
+       411.0
+      ],
+      [
+       1700000020,
+       412.0
+      ]
+     ]
+    },
+    "severity": 0,
+    "site": "Trạm lân cận Vĩnh Lương",
+    "snmp": "1",
+    "status": "up",
+    "uptime": null
+   },
+   {
+    "address": "Trung tâm Ninh Hòa",
+    "area": "Ninh Hòa",
+    "cpu": 12.5,
+    "descr": "Linux agg-nh01",
+    "host": "agg-nh01",
+    "icon": "switch",
+    "interfaces": {
+     "eth1": {
+      "in": 52000.0,
+      "out": 106000.0,
+      "peer": "uplink → core-nt01 (Core Router (IP/MPLS), Trụ sở VNPT Khánh Hòa)",
+      "status": 1
+     },
+     "eth2": {
+      "in": 58000.0,
+      "out": 118000.0,
+      "peer": "→ olt-nh01 (OLT GPON, Trạm OLT Ninh Hòa)",
+      "status": 1
+     },
+     "eth3": {
+      "in": 61000.0,
+      "out": 124000.0,
+      "peer": "→ asw-nd01 (Access Switch, Trạm lân cận Ninh Diêm)",
+      "status": 2
+     },
+     "eth4": {
+      "in": 55000.0,
+      "out": 112000.0,
+      "peer": "→ agg-vg01 (Aggregation Switch (MAN-E), POP Vạn Giã)",
+      "status": 1
+     },
+     "eth5": {
+      "in": 64000.0,
+      "out": 130000.0,
+      "peer": "→ bts-nh01 (Trạm BTS 4G/5G (vô tuyến), Trạm BTS Ninh Hòa)",
+      "status": 1
+     }
+    },
+    "ip": "172.30.0.121",
+    "label_side": "left",
+    "lat": 12.492,
+    "layer": "agg",
+    "lon": 109.126,
+    "loss": 0.0,
+    "mem": 40.0,
+    "onu_online": null,
+    "onu_total": null,
+    "role": "Aggregation Switch (MAN-E)",
+    "rtt_ms": 2.1,
+    "series": {
+     "cpu": [
+      [
+       1700000000,
+       490.0
+      ],
+      [
+       1700000010,
+       491.0
+      ],
+      [
+       1700000020,
+       492.0
+      ]
+     ],
+     "mem": [
+      [
+       1700000000,
+       500.0
+      ],
+      [
+       1700000010,
+       501.0
+      ],
+      [
+       1700000020,
+       502.0
+      ]
+     ]
+    },
+    "severity": 4,
+    "site": "POP Ninh Hòa",
+    "snmp": "1",
+    "status": "up",
+    "uptime": null
+   },
+   {
+    "address": "Khu vực Ninh Đa, Ninh Hòa",
+    "area": "Ninh Hòa",
+    "cpu": 12.5,
+    "descr": "Linux olt-nh01",
+    "host": "olt-nh01",
+    "icon": "olt",
+    "interfaces": {
+     "eth1": {
+      "in": 73000.0,
+      "out": 148000.0,
+      "peer": "uplink → agg-nh01 (Aggregation Switch (MAN-E), POP Ninh Hòa)",
+      "status": 1
+     }
+    },
+    "ip": "172.30.0.122",
+    "lat": 12.52,
+    "layer": "access",
+    "lon": 109.133,
+    "loss": 0.0,
+    "mem": 40.0,
+    "onu_online": null,
+    "onu_total": null,
+    "role": "OLT GPON",
+    "rtt_ms": 2.1,
+    "series": {
+     "cpu": [
+      [
+       1700000000,
+       700.0
+      ],
+      [
+       1700000010,
+       701.0
+      ],
+      [
+       1700000020,
+       702.0
+      ]
+     ],
+     "mem": [
+      [
+       1700000000,
+       710.0
+      ],
+      [
+       1700000010,
+       711.0
+      ],
+      [
+       1700000020,
+       712.0
+      ]
+     ]
+    },
+    "severity": 0,
+    "site": "Trạm OLT Ninh Hòa",
+    "snmp": "1",
+    "status": "up",
+    "uptime": null
+   },
+   {
+    "address": "Khu vực Ninh Diêm, Ninh Hòa",
+    "area": "Ninh Hòa",
+    "cpu": 12.5,
+    "descr": "Linux asw-nd01",
+    "host": "asw-nd01",
+    "icon": "access",
+    "interfaces": {
+     "eth1": {
+      "in": 82000.0,
+      "out": 166000.0,
+      "peer": "uplink → agg-nh01 (Aggregation Switch (MAN-E), POP Ninh Hòa)",
+      "status": 1
+     }
+    },
+    "ip": "172.30.0.123",
+    "lat": 12.553,
+    "layer": "access",
+    "lon": 109.235,
+    "loss": 0.0,
+    "mem": 40.0,
+    "onu_online": null,
+    "onu_total": null,
+    "role": "Access Switch",
+    "rtt_ms": 2.1,
+    "series": {
+     "cpu": [
+      [
+       1700000000,
+       790.0
+      ],
+      [
+       1700000010,
+       791.0
+      ],
+      [
+       1700000020,
+       792.0
+      ]
+     ],
+     "mem": [
+      [
+       1700000000,
+       800.0
+      ],
+      [
+       1700000010,
+       801.0
+      ],
+      [
+       1700000020,
+       802.0
+      ]
+     ]
+    },
+    "severity": 0,
+    "site": "Trạm lân cận Ninh Diêm",
+    "snmp": "1",
+    "status": "up",
+    "uptime": null
+   },
+   {
+    "address": "Khu vực Ninh Hiệp, Ninh Hòa",
+    "area": "Ninh Hòa",
+    "cpu": 12.5,
+    "descr": "Linux bts-nh01",
+    "host": "bts-nh01",
+    "icon": "bts",
+    "interfaces": {
+     "eth1": {
+      "in": 91000.0,
+      "out": 184000.0,
+      "peer": "uplink → agg-nh01 (Aggregation Switch (MAN-E), POP Ninh Hòa)",
+      "status": 1
+     }
+    },
+    "ip": "172.30.0.124",
+    "lat": 12.499,
+    "layer": "access",
+    "lon": 109.165,
+    "loss": 0.0,
+    "mem": 40.0,
+    "onu_online": null,
+    "onu_total": null,
+    "role": "Trạm BTS 4G/5G (vô tuyến)",
+    "rtt_ms": 2.1,
+    "series": {
+     "cpu": [
+      [
+       1700000000,
+       880.0
+      ],
+      [
+       1700000010,
+       881.0
+      ],
+      [
+       1700000020,
+       882.0
+      ]
+     ],
+     "mem": [
+      [
+       1700000000,
+       890.0
+      ],
+      [
+       1700000010,
+       891.0
+      ],
+      [
+       1700000020,
+       892.0
+      ]
+     ]
+    },
+    "severity": 0,
+    "site": "Trạm BTS Ninh Hòa",
+    "snmp": "1",
+    "status": "up",
+    "uptime": null
+   },
+   {
+    "address": "Thị trấn Vạn Giã, Vạn Ninh",
+    "area": "Vạn Giã",
+    "cpu": 12.5,
+    "descr": "Linux agg-vg01",
+    "host": "agg-vg01",
+    "icon": "switch",
+    "interfaces": {
+     "eth1": {
+      "in": 100000.0,
+      "out": 202000.0,
+      "peer": "uplink → agg-nh01 (Aggregation Switch (MAN-E), POP Ninh Hòa)",
+      "status": 1
+     },
+     "eth2": {
+      "in": 103000.0,
+      "out": 208000.0,
+      "peer": "→ olt-vg01 (OLT GPON, Trạm OLT Vạn Giã)",
+      "status": 1
+     },
+     "eth3": {
+      "in": 106000.0,
+      "out": 214000.0,
+      "peer": "→ asw-dl01 (Access Switch, Trạm lân cận Đại Lãnh)",
+      "status": 1
+     }
+    },
+    "ip": "172.30.0.131",
+    "label_side": "left",
+    "lat": 12.696,
+    "layer": "agg",
+    "lon": 109.227,
+    "loss": 0.0,
+    "mem": 40.0,
+    "onu_online": null,
+    "onu_total": null,
+    "role": "Aggregation Switch (MAN-E)",
+    "rtt_ms": 2.1,
+    "series": {
+     "cpu": [
+      [
+       1700000000,
+       970.0
+      ],
+      [
+       1700000010,
+       971.0
+      ],
+      [
+       1700000020,
+       972.0
+      ]
+     ],
+     "mem": [
+      [
+       1700000000,
+       980.0
+      ],
+      [
+       1700000010,
+       981.0
+      ],
+      [
+       1700000020,
+       982.0
+      ]
+     ]
+    },
+    "severity": 0,
+    "site": "POP Vạn Giã",
+    "snmp": "1",
+    "status": "up",
+    "uptime": null
+   },
+   {
+    "address": "Khu vực Vạn Thắng, Vạn Ninh",
+    "area": "Vạn Giã",
+    "cpu": 12.5,
+    "descr": "Linux olt-vg01",
+    "host": "olt-vg01",
+    "icon": "olt",
+    "interfaces": {
+     "eth1": {
+      "in": 115000.0,
+      "out": 232000.0,
+      "peer": "uplink → agg-vg01 (Aggregation Switch (MAN-E), POP Vạn Giã)",
+      "status": 1
+     }
+    },
+    "ip": "172.30.0.132",
+    "lat": 12.73,
+    "layer": "access",
+    "lon": 109.22,
+    "loss": 100.0,
+    "mem": 40.0,
+    "onu_online": null,
+    "onu_total": null,
+    "role": "OLT GPON",
+    "rtt_ms": 2.1,
+    "series": {
+     "cpu": [
+      [
+       1700000000,
+       1120.0
+      ],
+      [
+       1700000010,
+       1121.0
+      ],
+      [
+       1700000020,
+       1122.0
+      ]
+     ],
+     "mem": [
+      [
+       1700000000,
+       1130.0
+      ],
+      [
+       1700000010,
+       1131.0
+      ],
+      [
+       1700000020,
+       1132.0
+      ]
+     ]
+    },
+    "severity": 5,
+    "site": "Trạm OLT Vạn Giã",
+    "snmp": "1",
+    "status": "down",
+    "uptime": null
+   },
+   {
+    "address": "Khu vực Đại Lãnh, Vạn Ninh",
+    "area": "Vạn Giã",
+    "host": "asw-dl01",
+    "icon": "access",
+    "ip": "172.30.0.133",
+    "lat": 12.824,
+    "layer": "access",
+    "lon": 109.362,
+    "role": "Access Switch",
+    "site": "Trạm lân cận Đại Lãnh",
+    "status": "missing"
+   }
+  ],
+  "links": [
+   {
+    "a": "core-nt01",
+    "a_if": "eth1",
+    "a_to_b": 16000.0,
+    "avg_a_to_b": 91.0,
+    "avg_b_to_a": 81.0,
+    "b": "agg-nt01",
+    "b_if": "eth1",
+    "b_to_a": 7000.0,
+    "capacity": 100000000,
+    "id": "core-nt",
+    "name": "Core ↔ POP Nha Trang",
+    "peak_a_to_b": 92.0,
+    "peak_b_to_a": 82.0,
+    "series": {
+     "a_to_b": [
+      [
+       1700000000,
+       90.0
+      ],
+      [
+       1700000010,
+       91.0
+      ],
+      [
+       1700000020,
+       92.0
+      ]
+     ],
+     "b_to_a": [
+      [
+       1700000000,
+       80.0
+      ],
+      [
+       1700000010,
+       81.0
+      ],
+      [
+       1700000020,
+       82.0
+      ]
+     ]
+    },
+    "status": "up",
+    "threshold": 50000000
+   },
+   {
+    "a": "core-nt01",
+    "a_if": "eth2",
+    "a_to_b": 22000.0,
+    "avg_a_to_b": 121.0,
+    "avg_b_to_a": 111.0,
+    "b": "agg-nh01",
+    "b_if": "eth1",
+    "b_to_a": 10000.0,
+    "capacity": 100000000,
+    "id": "core-nh",
+    "name": "Core ↔ POP Ninh Hòa",
+    "peak_a_to_b": 122.0,
+    "peak_b_to_a": 112.0,
+    "series": {
+     "a_to_b": [
+      [
+       1700000000,
+       120.0
+      ],
+      [
+       1700000010,
+       121.0
+      ],
+      [
+       1700000020,
+       122.0
+      ]
+     ],
+     "b_to_a": [
+      [
+       1700000000,
+       110.0
+      ],
+      [
+       1700000010,
+       111.0
+      ],
+      [
+       1700000020,
+       112.0
+      ]
+     ]
+    },
+    "status": "up",
+    "threshold": 50000000
+   },
+   {
+    "a": "agg-nh01",
+    "a_if": "eth4",
+    "a_to_b": 112000.0,
+    "avg_a_to_b": 571.0,
+    "avg_b_to_a": 561.0,
+    "b": "agg-vg01",
+    "b_if": "eth1",
+    "b_to_a": 55000.0,
+    "capacity": 100000000,
+    "id": "nh-vg",
+    "name": "Ninh Hòa ↔ Vạn Giã",
+    "peak_a_to_b": 572.0,
+    "peak_b_to_a": 562.0,
+    "series": {
+     "a_to_b": [
+      [
+       1700000000,
+       570.0
+      ],
+      [
+       1700000010,
+       571.0
+      ],
+      [
+       1700000020,
+       572.0
+      ]
+     ],
+     "b_to_a": [
+      [
+       1700000000,
+       560.0
+      ],
+      [
+       1700000010,
+       561.0
+      ],
+      [
+       1700000020,
+       562.0
+      ]
+     ]
+    },
+    "status": "up",
+    "threshold": 50000000
+   },
+   {
+    "a": "agg-nt01",
+    "a_if": "eth2",
+    "a_to_b": 46000.0,
+    "avg_a_to_b": 241.0,
+    "avg_b_to_a": 231.0,
+    "b": "olt-nt01",
+    "b_if": "eth1",
+    "b_to_a": 22000.0,
+    "capacity": 100000000,
+    "id": "nt-olt",
+    "name": "POP Nha Trang ↔ OLT",
+    "peak_a_to_b": 242.0,
+    "peak_b_to_a": 232.0,
+    "series": {
+     "a_to_b": [
+      [
+       1700000000,
+       240.0
+      ],
+      [
+       1700000010,
+       241.0
+      ],
+      [
+       1700000020,
+       242.0
+      ]
+     ],
+     "b_to_a": [
+      [
+       1700000000,
+       230.0
+      ],
+      [
+       1700000010,
+       231.0
+      ],
+      [
+       1700000020,
+       232.0
+      ]
+     ]
+    },
+    "status": "up",
+    "threshold": 50000000
+   },
+   {
+    "a": "agg-nt01",
+    "a_if": "eth3",
+    "a_to_b": 52000.0,
+    "avg_a_to_b": 271.0,
+    "avg_b_to_a": 261.0,
+    "b": "asw-vl01",
+    "b_if": "eth1",
+    "b_to_a": 25000.0,
+    "capacity": 100000000,
+    "id": "nt-vl",
+    "name": "Nha Trang ↔ Vĩnh Lương",
+    "peak_a_to_b": 272.0,
+    "peak_b_to_a": 262.0,
+    "series": {
+     "a_to_b": [
+      [
+       1700000000,
+       270.0
+      ],
+      [
+       1700000010,
+       271.0
+      ],
+      [
+       1700000020,
+       272.0
+      ]
+     ],
+     "b_to_a": [
+      [
+       1700000000,
+       260.0
+      ],
+      [
+       1700000010,
+       261.0
+      ],
+      [
+       1700000020,
+       262.0
+      ]
+     ]
+    },
+    "status": "up",
+    "threshold": 50000000
+   },
+   {
+    "a": "agg-nh01",
+    "a_if": "eth2",
+    "a_to_b": 118000.0,
+    "avg_a_to_b": 601.0,
+    "avg_b_to_a": 591.0,
+    "b": "olt-nh01",
+    "b_if": "eth1",
+    "b_to_a": 58000.0,
+    "capacity": 100000000,
+    "id": "nh-olt",
+    "name": "POP Ninh Hòa ↔ OLT",
+    "peak_a_to_b": 602.0,
+    "peak_b_to_a": 592.0,
+    "series": {
+     "a_to_b": [
+      [
+       1700000000,
+       600.0
+      ],
+      [
+       1700000010,
+       601.0
+      ],
+      [
+       1700000020,
+       602.0
+      ]
+     ],
+     "b_to_a": [
+      [
+       1700000000,
+       590.0
+      ],
+      [
+       1700000010,
+       591.0
+      ],
+      [
+       1700000020,
+       592.0
+      ]
+     ]
+    },
+    "status": "up",
+    "threshold": 50000000
+   },
+   {
+    "a": "agg-nh01",
+    "a_if": "eth3",
+    "a_to_b": 124000.0,
+    "avg_a_to_b": 631.0,
+    "avg_b_to_a": 621.0,
+    "b": "asw-nd01",
+    "b_if": "eth1",
+    "b_to_a": 61000.0,
+    "capacity": 100000000,
+    "id": "nh-nd",
+    "name": "Ninh Hòa ↔ Ninh Diêm",
+    "peak_a_to_b": 632.0,
+    "peak_b_to_a": 622.0,
+    "series": {
+     "a_to_b": [
+      [
+       1700000000,
+       630.0
+      ],
+      [
+       1700000010,
+       631.0
+      ],
+      [
+       1700000020,
+       632.0
+      ]
+     ],
+     "b_to_a": [
+      [
+       1700000000,
+       620.0
+      ],
+      [
+       1700000010,
+       621.0
+      ],
+      [
+       1700000020,
+       622.0
+      ]
+     ]
+    },
+    "status": "down",
+    "threshold": 50000000
+   },
+   {
+    "a": "agg-vg01",
+    "a_if": "eth2",
+    "a_to_b": 208000.0,
+    "avg_a_to_b": 1051.0,
+    "avg_b_to_a": 1041.0,
+    "b": "olt-vg01",
+    "b_if": "eth1",
+    "b_to_a": 103000.0,
+    "capacity": 100000000,
+    "id": "vg-olt",
+    "name": "POP Vạn Giã ↔ OLT",
+    "peak_a_to_b": 1052.0,
+    "peak_b_to_a": 1042.0,
+    "series": {
+     "a_to_b": [
+      [
+       1700000000,
+       1050.0
+      ],
+      [
+       1700000010,
+       1051.0
+      ],
+      [
+       1700000020,
+       1052.0
+      ]
+     ],
+     "b_to_a": [
+      [
+       1700000000,
+       1040.0
+      ],
+      [
+       1700000010,
+       1041.0
+      ],
+      [
+       1700000020,
+       1042.0
+      ]
+     ]
+    },
+    "status": "down",
+    "threshold": 50000000
+   },
+   {
+    "a": "agg-vg01",
+    "a_if": "eth3",
+    "a_to_b": 214000.0,
+    "avg_a_to_b": 1081.0,
+    "avg_b_to_a": 1071.0,
+    "b": "asw-dl01",
+    "b_if": "eth1",
+    "b_to_a": 106000.0,
+    "capacity": 100000000,
+    "id": "vg-dl",
+    "name": "Vạn Giã ↔ Đại Lãnh",
+    "peak_a_to_b": 1082.0,
+    "peak_b_to_a": 1072.0,
+    "series": {
+     "a_to_b": [
+      [
+       1700000000,
+       1080.0
+      ],
+      [
+       1700000010,
+       1081.0
+      ],
+      [
+       1700000020,
+       1082.0
+      ]
+     ],
+     "b_to_a": [
+      [
+       1700000000,
+       1070.0
+      ],
+      [
+       1700000010,
+       1071.0
+      ],
+      [
+       1700000020,
+       1072.0
+      ]
+     ]
+    },
+    "status": "up",
+    "threshold": 50000000
+   },
+   {
+    "a": "agg-nh01",
+    "a_if": "eth5",
+    "a_to_b": 130000.0,
+    "avg_a_to_b": 661.0,
+    "avg_b_to_a": 651.0,
+    "b": "bts-nh01",
+    "b_if": "eth1",
+    "b_to_a": 64000.0,
+    "capacity": 100000000,
+    "id": "nh-bts",
+    "name": "POP Ninh Hòa ↔ BTS",
+    "peak_a_to_b": 662.0,
+    "peak_b_to_a": 652.0,
+    "series": {
+     "a_to_b": [
+      [
+       1700000000,
+       660.0
+      ],
+      [
+       1700000010,
+       661.0
+      ],
+      [
+       1700000020,
+       662.0
+      ]
+     ],
+     "b_to_a": [
+      [
+       1700000000,
+       650.0
+      ],
+      [
+       1700000010,
+       651.0
+      ],
+      [
+       1700000020,
+       652.0
+      ]
+     ]
+    },
+    "status": "up",
+    "threshold": 50000000
+   }
+  ],
+  "problems": [
+   {
+    "acked": false,
+    "detail": {
+     "impact": "1 thiết bị (olt-vg01) · 64 thuê bao FTTH",
+     "short": "1 thiết bị, 64 FTTH"
+    },
+    "eventid": "9001",
+    "host": "olt-vg01",
+    "name": "Thiết bị olt-vg01 mất kết nối (không phản hồi ICMP)",
+    "severity": 5,
+    "since": 1700000100
+   },
+   {
+    "acked": true,
+    "detail": {
+     "direction": "down",
+     "impact": "1 thiết bị (asw-nd01)",
+     "label": "→ asw-nd01 (Access Switch, Trạm lân cận Ninh Diêm)",
+     "link": "Ninh Hòa ↔ Ninh Diêm",
+     "peer": "asw-nd01",
+     "peer_if": "eth1",
+     "port": "eth3",
+     "short": "1 thiết bị"
+    },
+    "eventid": "9002",
+    "host": "agg-nh01",
+    "name": "Interface eth3 trên agg-nh01 bị DOWN",
+    "severity": 4,
+    "since": 1700000200
+   }
+  ],
+  "region": {
+   "center": [
+    12.5,
+    109.2
+   ],
+   "name": "VNPT Khánh Hòa (giả lập)",
+   "stations": [
+    {
+     "center": [
+      12.285,
+      109.195
+     ],
+     "name": "Nha Trang",
+     "zoom": 12
+    },
+    {
+     "center": [
+      12.525,
+      109.18
+     ],
+     "name": "Ninh Hòa",
+     "zoom": 12
+    },
+    {
+     "center": [
+      12.76,
+      109.29
+     ],
+     "name": "Vạn Giã",
+     "zoom": 11.5
+    }
+   ],
+   "zoom": 10
+  },
+  "stats": {
+   "channel_latency_ms": [
+    {
+     "avg_ms": "<t>",
+     "channel": "email",
+     "max_ms": "<t>",
+     "n": 12
+    },
+    {
+     "avg_ms": "<t>",
+     "channel": "sms",
+     "max_ms": "<t>",
+     "n": 6
+    },
+    {
+     "avg_ms": "<t>",
+     "channel": "telegram",
+     "max_ms": "<t>",
+     "n": 7
+    },
+    {
+     "avg_ms": "<t>",
+     "channel": "telegram-storm",
+     "max_ms": "<t>",
+     "n": 1
+    }
+   ],
+   "events": [
+    {
+     "level": "CRITICAL",
+     "n": 3,
+     "status": "PROBLEM"
+    },
+    {
+     "level": "CRITICAL",
+     "n": 2,
+     "status": "RESOLVED"
+    },
+    {
+     "level": "INFO",
+     "n": 2,
+     "status": "PROBLEM"
+    },
+    {
+     "level": "MAJOR",
+     "n": 4,
+     "status": "PROBLEM"
+    },
+    {
+     "level": "MAJOR",
+     "n": 1,
+     "status": "RESOLVED"
+    },
+    {
+     "level": "MINOR",
+     "n": 7,
+     "status": "PROBLEM"
+    },
+    {
+     "level": "WARNING",
+     "n": 5,
+     "status": "PROBLEM"
+    },
+    {
+     "level": "WARNING",
+     "n": 4,
+     "status": "RESOLVED"
+    }
+   ],
+   "mttr_s": "<t>",
+   "open_tickets": 12
+  },
+  "time": "<t>",
+  "zabbix_error": null
+ },
+ "noc_page_len": 62426,
+ "outbox": [
+  {
+   "ch": "sms",
+   "text": "[CRITICAL] olt-vg01: Thiet bi olt-vg01 mat ket noi (khong phan hoi ICMP) 10:00:00 AH: 1 thiet bi, 64 FTTH TK#2",
+   "to": [
+    "+84900000001"
+   ]
+  },
+  {
+   "ch": "telegram",
+   "text": "🔴 <b>[CRITICAL] SỰ CỐ</b>\n<b>Thiết bị:</b> olt-vg01 (172.30.0.99)\n<b>Sự cố:</b> Thiết bị olt-vg01 mất kết nối (không phản hồi ICMP)\n<b>Ảnh hưởng:</b> 1 thiết bị (olt-vg01) · 64 thuê bao FTTH\n<b>Thời điểm:</b> 2026.12.10 10:00:00\n<i>Event #101 · Ticket #2</i>"
+  },
+  {
+   "body": "Mức độ     : CRITICAL (Disaster)\nTrạng thái : SỰ CỐ\nThiết bị   : olt-vg01 (172.30.0.99)\nSự cố      : Thiết bị olt-vg01 mất kết nối (không phản hồi ICMP)\nẢnh hưởng  : 1 thiết bị (olt-vg01) · 64 thuê bao FTTH\nGiá trị    : -\nThời điểm  : 2026.12.10 10:00:00\nEvent ID   : 101\nTicket     : #2\n\nSự cố Thiết bị olt-vg01 mất kết nối (không phản hồi ICMP)\n\n-- VNPT-NetGuard Alert Gateway\n",
+   "ch": "email",
+   "subject": "[NetGuard][CRITICAL] SỰ CỐ: olt-vg01 - Thiết bị olt-vg01 mất kết nối (không phản hồi ICMP)",
+   "to": "noc@lab.local"
+  },
+  {
+   "ch": "telegram",
+   "text": "🟠 <b>[MAJOR] SỰ CỐ</b>\n<b>Thiết bị:</b> agg-nh01 (172.30.0.99)\n<b>Sự cố:</b> Interface eth3 trên agg-nh01 bị DOWN\n<b>Cổng:</b> eth3 → asw-nd01 (Access Switch, Trạm lân cận Ninh Diêm)\n<b>Ảnh hưởng:</b> 1 thiết bị (asw-nd01)\n<b>Thời điểm:</b> 2026.12.10 10:00:00\n<i>Event #102 · Ticket #3</i>"
+  },
+  {
+   "ch": "sms",
+   "text": "[MAJOR] agg-nh01: cong eth3->asw-nd01 DOWN 10:00:00 AH: 1 thiet bi TK#3",
+   "to": [
+    "+84900000001"
+   ]
+  },
+  {
+   "body": "Mức độ     : MAJOR (High)\nTrạng thái : SỰ CỐ\nThiết bị   : agg-nh01 (172.30.0.99)\nSự cố      : Interface eth3 trên agg-nh01 bị DOWN\nCổng       : eth3 → asw-nd01 (Access Switch, Trạm lân cận Ninh Diêm)\nẢnh hưởng  : 1 thiết bị (asw-nd01)\nGiá trị    : -\nThời điểm  : 2026.12.10 10:00:00\nEvent ID   : 102\nTicket     : #3\n\nSự cố Interface eth3 trên agg-nh01 bị DOWN\n\n-- VNPT-NetGuard Alert Gateway\n",
+   "ch": "email",
+   "subject": "[NetGuard][MAJOR] SỰ CỐ: agg-nh01 - Interface eth3 trên agg-nh01 bị DOWN",
+   "to": "noc@lab.local"
+  },
+  {
+   "ch": "telegram",
+   "text": "✅ <b>[MAJOR] ĐÃ KHẮC PHỤC</b>\n<b>Thiết bị:</b> agg-nh01 (172.30.0.99)\n<b>Sự cố:</b> Interface eth3 trên agg-nh01 bị DOWN\n<b>Cổng:</b> eth3 → asw-nd01 (Access Switch, Trạm lân cận Ninh Diêm)\n<b>Khôi phục:</b> 1 thiết bị (asw-nd01)\n<b>Thời điểm:</b> 2026.12.10 10:00:00\n<b>Khắc phục lúc:</b> 2026.12.10 10:05:00 (kéo dài 5m)\n<i>Event #102 · Ticket #3</i>"
+  },
+  {
+   "ch": "sms",
+   "text": "[OK] agg-nh01: cong eth3->asw-nd01 da ket noi lai luc 10:05:00 (keo dai 5m) TK#3",
+   "to": [
+    "+84900000001"
+   ]
+  },
+  {
+   "body": "Mức độ     : MAJOR (High)\nTrạng thái : ĐÃ KHẮC PHỤC\nThiết bị   : agg-nh01 (172.30.0.99)\nSự cố      : Interface eth3 trên agg-nh01 bị DOWN\nCổng       : eth3 → asw-nd01 (Access Switch, Trạm lân cận Ninh Diêm)\nKhôi phục  : 1 thiết bị (asw-nd01)\nGiá trị    : -\nThời điểm  : 2026.12.10 10:00:00\nKhắc phục  : 2026.12.10 10:05:00 (kéo dài 5m)\nEvent ID   : 102\nTicket     : #3\n\nSự cố Interface eth3 trên agg-nh01 bị DOWN\n\n-- VNPT-NetGuard Alert Gateway\n",
+   "ch": "email",
+   "subject": "[NetGuard][MAJOR] ĐÃ KHẮC PHỤC: agg-nh01 - Interface eth3 trên agg-nh01 bị DOWN",
+   "to": "noc@lab.local"
+  },
+  {
+   "ch": "sms",
+   "text": "[ESC] olt-vg01: Thiet bi olt-vg01 mat ket noi (khong phan hoi ICMP) 10:00:00 AH: 1 thiet bi, 64 FTTH TK#2",
+   "to": [
+    "+84900000002"
+   ]
+  },
+  {
+   "ch": "telegram",
+   "text": "⏫ <b>[CRITICAL] LEO THANG – CHƯA XỬ LÝ</b>\n<b>Thiết bị:</b> olt-vg01 (172.30.0.99)\n<b>Sự cố:</b> Thiết bị olt-vg01 mất kết nối (không phản hồi ICMP)\n<b>Ảnh hưởng:</b> 1 thiết bị (olt-vg01) · 64 thuê bao FTTH\n<b>Thời điểm:</b> 2026.12.10 10:00:00\n<i>Event #101 · Ticket #2</i>"
+  },
+  {
+   "ch": "sms",
+   "text": "[OK] olt-vg01: Da khac phuc Thiet bi olt-vg01 mat ket noi (khong phan hoi ICMP) luc 10:05:00 (keo dai 5m) TK#2",
+   "to": [
+    "+84900000001"
+   ]
+  },
+  {
+   "ch": "telegram",
+   "text": "✅ <b>[CRITICAL] ĐÃ KHẮC PHỤC</b>\n<b>Thiết bị:</b> olt-vg01 (172.30.0.99)\n<b>Sự cố:</b> Thiết bị olt-vg01 mất kết nối (không phản hồi ICMP)\n<b>Khôi phục:</b> 1 thiết bị (olt-vg01) · 64 thuê bao FTTH\n<b>Thời điểm:</b> 2026.12.10 10:00:00\n<b>Khắc phục lúc:</b> 2026.12.10 10:05:00 (kéo dài 5m)\n<i>Event #101 · Ticket #2</i>"
+  },
+  {
+   "body": "Mức độ     : CRITICAL (Disaster)\nTrạng thái : ĐÃ KHẮC PHỤC\nThiết bị   : olt-vg01 (172.30.0.99)\nSự cố      : Thiết bị olt-vg01 mất kết nối (không phản hồi ICMP)\nKhôi phục  : 1 thiết bị (olt-vg01) · 64 thuê bao FTTH\nGiá trị    : -\nThời điểm  : 2026.12.10 10:00:00\nKhắc phục  : 2026.12.10 10:05:00 (kéo dài 5m)\nEvent ID   : 101\nTicket     : #2\n\nSự cố Thiết bị olt-vg01 mất kết nối (không phản hồi ICMP)\n\n-- VNPT-NetGuard Alert Gateway\n",
+   "ch": "email",
+   "subject": "[NetGuard][CRITICAL] ĐÃ KHẮC PHỤC: olt-vg01 - Thiết bị olt-vg01 mất kết nối (không phản hồi ICMP)",
+   "to": "noc@lab.local"
+  },
+  {
+   "body": "Mức độ     : WARNING (Warning)\nTrạng thái : SỰ CỐ\nThiết bị   : agg-nt01 (172.30.0.99)\nSự cố      : Băng thông interface eth2 trên agg-nt01 vượt ngưỡng\nCổng       : eth2 → olt-nt01 (OLT GPON, Trạm OLT Nha Trang)\nGiá trị    : In: 90 Mbps\nThời điểm  : 2026.12.10 10:00:00\nEvent ID   : 104\nTicket     : #4\n\nSự cố Băng thông interface eth2 trên agg-nt01 vượt ngưỡng\n\n-- VNPT-NetGuard Alert Gateway\n",
+   "ch": "email",
+   "subject": "[NetGuard][WARNING] SỰ CỐ: agg-nt01 - Băng thông interface eth2 trên agg-nt01 vượt ngưỡng",
+   "to": "noc@lab.local"
+  },
+  {
+   "ch": "telegram",
+   "text": "🟠 <b>[MAJOR] SỰ CỐ</b>\n<b>Thiết bị:</b> agg-nh01 (172.30.0.99)\n<b>Sự cố:</b> Interface eth1 trên agg-nh01 bị DOWN\n<b>Cổng:</b> eth1 uplink → core-nt01 (Core Router (IP/MPLS), Trụ sở VNPT Khánh Hòa)\n<b>Ảnh hưởng:</b> 7 thiết bị (agg-nh01, agg-vg01, olt-nh01, asw-nd01, bts-nh01, olt-vg01, asw-dl01) · 160 thuê bao FTTH · 1 trạm BTS (thuê bao di động)\n<b>Thời điểm:</b> 2026.12.10 10:00:00\n<i>Event #105 · Ticket #5</i>"
+  },
+  {
+   "ch": "sms",
+   "text": "[MAJOR] agg-nh01: cong eth1->core-nt01 DOWN 10:00:00 AH: 7 thiet bi, 160 FTTH, 1 BTS TK#5",
+   "to": [
+    "+84900000001"
+   ]
+  },
+  {
+   "body": "Mức độ     : MAJOR (High)\nTrạng thái : SỰ CỐ\nThiết bị   : agg-nh01 (172.30.0.99)\nSự cố      : Interface eth1 trên agg-nh01 bị DOWN\nCổng       : eth1 uplink → core-nt01 (Core Router (IP/MPLS), Trụ sở VNPT Khánh Hòa)\nẢnh hưởng  : 7 thiết bị (agg-nh01, agg-vg01, olt-nh01, asw-nd01, bts-nh01, olt-vg01, asw-dl01) · 160 thuê bao FTTH · 1 trạm BTS (thuê bao di động)\nGiá trị    : -\nThời điểm  : 2026.12.10 10:00:00\nEvent ID   : 105\nTicket     : #5\n\nSự cố Interface eth1 trên agg-nh01 bị DOWN\n\n-- VNPT-NetGuard Alert Gateway\n",
+   "ch": "email",
+   "subject": "[NetGuard][MAJOR] SỰ CỐ: agg-nh01 - Interface eth1 trên agg-nh01 bị DOWN",
+   "to": "noc@lab.local"
+  },
+  {
+   "ch": "telegram",
+   "text": "🟡 <b>[MINOR] SỰ CỐ</b>\n<b>Thiết bị:</b> core-nt01 (172.30.0.99)\n<b>Sự cố:</b> RAM core-nt01 vượt ngưỡng 85%\n<b>Thời điểm:</b> 2026.12.10 10:00:00\n<i>Event #106 · Ticket #6</i>"
+  },
+  {
+   "body": "Mức độ     : MINOR (Average)\nTrạng thái : SỰ CỐ\nThiết bị   : core-nt01 (172.30.0.99)\nSự cố      : RAM core-nt01 vượt ngưỡng 85%\nGiá trị    : -\nThời điểm  : 2026.12.10 10:00:00\nEvent ID   : 106\nTicket     : #6\n\nSự cố RAM core-nt01 vượt ngưỡng 85%\n\n-- VNPT-NetGuard Alert Gateway\n",
+   "ch": "email",
+   "subject": "[NetGuard][MINOR] SỰ CỐ: core-nt01 - RAM core-nt01 vượt ngưỡng 85%",
+   "to": "noc@lab.local"
+  },
+  {
+   "ch": "telegram-FAILED",
+   "text": "🟠 <b>[MAJOR] SỰ CỐ</b>\n<b>Thiết bị:</b> core-nt01 (172.30.0.99)\n<b>Sự cố:</b> CPU core-nt01 vượt ngưỡng 80%\n<b>Thời điểm:</b> 2026.12.10 10:00:00\n<i>Event #107 · Ticket #7</i>"
+  },
+  {
+   "body": "Mức độ     : MAJOR (High)\nTrạng thái : SỰ CỐ\nThiết bị   : core-nt01 (172.30.0.99)\nSự cố      : CPU core-nt01 vượt ngưỡng 80%\nGiá trị    : -\nThời điểm  : 2026.12.10 10:00:00\nEvent ID   : 107\nTicket     : #7\n\nSự cố CPU core-nt01 vượt ngưỡng 80%\n\n-- VNPT-NetGuard Alert Gateway\n",
+   "ch": "email",
+   "subject": "[NetGuard][MAJOR] SỰ CỐ: core-nt01 - CPU core-nt01 vượt ngưỡng 80%",
+   "to": "noc@lab.local"
+  },
+  {
+   "body": "Mức độ     : WARNING (Warning)\nTrạng thái : SỰ CỐ\nThiết bị   : asw-nd01 (172.30.0.99)\nSự cố      : Mất gói ICMP cao trên asw-nd01\nGiá trị    : -\nThời điểm  : 2026.12.10 10:00:00\nEvent ID   : 200\nTicket     : #9\n\nSự cố Mất gói ICMP cao trên asw-nd01\n\n-- VNPT-NetGuard Alert Gateway\n",
+   "ch": "email",
+   "subject": "[NetGuard][WARNING] SỰ CỐ: asw-nd01 - Mất gói ICMP cao trên asw-nd01",
+   "to": "noc@lab.local"
+  },
+  {
+   "body": "Mức độ     : WARNING (Warning)\nTrạng thái : ĐÃ KHẮC PHỤC\nThiết bị   : asw-nd01 (172.30.0.99)\nSự cố      : Mất gói ICMP cao trên asw-nd01\nGiá trị    : -\nThời điểm  : 2026.12.10 10:00:00\nKhắc phục  : 2026.12.10 10:05:00 (kéo dài 5m)\nEvent ID   : 200\nTicket     : #9\n\nSự cố Mất gói ICMP cao trên asw-nd01\n\n-- VNPT-NetGuard Alert Gateway\n",
+   "ch": "email",
+   "subject": "[NetGuard][WARNING] ĐÃ KHẮC PHỤC: asw-nd01 - Mất gói ICMP cao trên asw-nd01",
+   "to": "noc@lab.local"
+  },
+  {
+   "body": "Mức độ     : WARNING (Warning)\nTrạng thái : SỰ CỐ\nThiết bị   : asw-nd01 (172.30.0.99)\nSự cố      : Mất gói ICMP cao trên asw-nd01\nGiá trị    : -\nThời điểm  : 2026.12.10 10:00:00\nEvent ID   : 201\nTicket     : #10\n\nSự cố Mất gói ICMP cao trên asw-nd01\n\n-- VNPT-NetGuard Alert Gateway\n",
+   "ch": "email",
+   "subject": "[NetGuard][WARNING] SỰ CỐ: asw-nd01 - Mất gói ICMP cao trên asw-nd01",
+   "to": "noc@lab.local"
+  },
+  {
+   "body": "Mức độ     : WARNING (Warning)\nTrạng thái : ĐÃ KHẮC PHỤC\nThiết bị   : asw-nd01 (172.30.0.99)\nSự cố      : Mất gói ICMP cao trên asw-nd01\nGiá trị    : -\nThời điểm  : 2026.12.10 10:00:00\nKhắc phục  : 2026.12.10 10:05:00 (kéo dài 5m)\nEvent ID   : 201\nTicket     : #10\n\nSự cố Mất gói ICMP cao trên asw-nd01\n\n-- VNPT-NetGuard Alert Gateway\n",
+   "ch": "email",
+   "subject": "[NetGuard][WARNING] ĐÃ KHẮC PHỤC: asw-nd01 - Mất gói ICMP cao trên asw-nd01",
+   "to": "noc@lab.local"
+  },
+  {
+   "ch": "telegram",
+   "text": "🌩 <b>ALARM STORM</b>\nPhát hiện 11 sự cố mới trong 60s.\nCác cảnh báo riêng lẻ tạm gom lại – kiểm tra sự cố diện rộng (nguồn/truyền dẫn lớp trên)."
+  }
+ ]
+}

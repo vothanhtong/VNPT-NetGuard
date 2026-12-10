@@ -1,5 +1,6 @@
 """Định dạng nội dung cảnh báo cho từng kênh."""
 import html
+import re
 import unicodedata
 
 ICON = {"CRITICAL": "🔴", "MAJOR": "🟠", "MINOR": "🟡", "WARNING": "🔵", "INFO": "⚪"}
@@ -43,7 +44,8 @@ def telegram(a, level: str, ticket_id: int | None, escalation: bool) -> str:
 
 def email(a, level: str, ticket_id: int | None, escalation: bool) -> tuple[str, str]:
     _, title = _head(a, level, escalation)
-    subject = f"[NetGuard][{level}] {title}: {a.host} - {a.trigger}"
+    # Header email không được chứa xuống dòng (thư viện sẽ từ chối gửi cả thư)
+    subject = re.sub(r"[\r\n]+", " ", f"[NetGuard][{level}] {title}: {a.host} - {a.trigger}")
     body = "\n".join([
         f"Mức độ     : {level} ({a.severity_name})",
         f"Trạng thái : {title}",

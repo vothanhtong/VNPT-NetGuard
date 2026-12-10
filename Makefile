@@ -1,7 +1,9 @@
 .PHONY: up bootstrap reset down clean logs ps test-alert scenario
 
 up:            ## Khởi động toàn bộ hệ thống
-	@test -f .env || cp .env.example .env
+	@test -f .env || { cp .env.example .env && \
+	  sed -i.bak "s/^GATEWAY_TOKEN=.*/GATEWAY_TOKEN=$$(openssl rand -hex 24)/" .env && rm -f .env.bak && \
+	  echo 'Đã tạo .env với GATEWAY_TOKEN ngẫu nhiên'; }
 	docker compose up -d --build
 
 bootstrap:     ## Cấu hình Zabbix (template, host, cảnh báo)

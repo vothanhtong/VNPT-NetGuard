@@ -4,10 +4,10 @@
 "cổng eth3 → asw-nd01" và số thiết bị, thuê bao bị mất kết nối, thay vì chỉ "eth3 DOWN".
 """
 import re
+from collections import deque
 
-from .noc import DEVICES, LINKS
-
-DEV = {d["host"]: d for d in DEVICES}
+from .topology import DEVICE_BY_HOST as DEV
+from .topology import LINKS
 
 # (thiết bị, cổng) -> (thiết bị đầu xa, cổng đầu xa, đường truyền, hướng)
 #   hướng "down": cổng xuống thiết bị lớp dưới · "up": cổng uplink lên lớp trên
@@ -22,14 +22,18 @@ _IF_RE = re.compile(r"interface (eth\d+)\b", re.IGNORECASE)
 
 
 def subtree(host: str) -> list[str]:
-    """Thiết bị và mọi thiết bị phía dưới nó (mất uplink thì cả nhánh mất kết nối)."""
-    out, todo = [], [host]
+    """Thiết bị và mọi thiết bị phía dưới nó (mất uplink thì cả nhánh mất kết nối).
+    BFS với set đã thăm: O(n) thay vì O(n²); giữ thứ tự gặp để mô tả ổn định."""
+    out: list[str] = []
+    seen: set[str] = set()
+    todo = deque([host])
     while todo:
-        h = todo.pop(0)
-        if h in out:
+        h = todo.popleft()
+        if h in seen:
             continue
+        seen.add(h)
         out.append(h)
-        todo += CHILDREN.get(h, [])
+        todo.extend(CHILDREN.get(h, []))
     return out
 
 
@@ -63,9 +67,11 @@ def impact(hosts: list[str]) -> tuple[str, str]:
     full = [f"{len(devs)} thiết bị ({', '.join(d['host'] for d in devs)})"]
     short = [f"{len(devs)} thiết bị"]
     if onu:
-        full.append(f"{onu} thuê bao FTTH"); short.append(f"{onu} FTTH")
+        full.append(f"{onu} thuê bao FTTH")
+        short.append(f"{onu} FTTH")
     if bts:
-        full.append(f"{bts} trạm BTS (thuê bao di động)"); short.append(f"{bts} BTS")
+        full.append(f"{bts} trạm BTS (thuê bao di động)")
+        short.append(f"{bts} BTS")
     return " · ".join(full), ", ".join(short)
 
 

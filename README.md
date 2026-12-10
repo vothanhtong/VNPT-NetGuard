@@ -347,14 +347,19 @@ VNPT-NetGuard/
 │   └── netguard-webhook.js      # Script media type Webhook
 ├── alert-gateway/
 │   ├── routing.yaml             # Ma trận mức độ → kênh, leo thang, ngưỡng chống nhiễu
+│   ├── tests/                   # Test hồi quy (golden) + unit test: pytest
 │   └── app/
-│       ├── main.py              # API webhook, ACK, NOC API, trang phiếu sự cố
-│       ├── noc.py               # Lấy dữ liệu realtime từ Zabbix API
+│       ├── main.py              # Nối thành phần + route: webhook, ACK, NOC API, /alerts
+│       ├── pipeline.py          # Xử lý cảnh báo: chống nhiễu → phiếu → phân kênh → gửi
+│       ├── models.py            # Payload webhook từ Zabbix
+│       ├── noc.py               # Dữ liệu realtime từ Zabbix API (cache dùng chung)
 │       ├── correlator.py        # Trùng lặp, flapping, alarm storm
+│       ├── topology.py          # Đọc lab/topology.json
 │       ├── ports.py             # Cổng ↔ thiết bị đầu xa, phạm vi ảnh hưởng
-│       ├── store.py             # Sự kiện, kết quả gửi, phiếu sự cố (SQLite)
+│       ├── store.py             # Sự kiện, kết quả gửi, phiếu sự cố, inbox (SQLite)
 │       ├── formatter.py         # Nội dung tin Telegram, Email, SMS
-│       ├── channels/            # telegram.py · email.py · sms.py
+│       ├── views.py             # Trang /alerts
+│       ├── channels/            # telegram.py · email.py · sms.py (+ retry)
 │       └── static/noc.html      # Giao diện NOC Dashboard
 ├── grafana/provisioning/        # Tự kết nối Grafana với Zabbix
 ├── scenarios/run.py             # Kịch bản thử nghiệm và đo thời gian

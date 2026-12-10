@@ -3,7 +3,15 @@ import smtplib
 import ssl
 from email.message import EmailMessage
 
+import httpx
+
+from .. import formatter
 from ..config import settings
+from .base import Outgoing
+
+
+def status() -> str:
+    return settings.smtp_host or "off"
 
 
 def _send_sync(subject: str, body: str) -> str:
@@ -29,5 +37,10 @@ def _send_sync(subject: str, body: str) -> str:
 async def send(subject: str, body: str) -> tuple[str, str]:
     if not settings.smtp_host:
         return "skipped", "SMTP_HOST chưa cấu hình"
+    # smtplib là thư viện đồng bộ: chạy trong thread để không chặn event loop
     detail = await asyncio.to_thread(_send_sync, subject, body)
     return "ok", detail
+
+
+async def deliver(_client: httpx.AsyncClient, o: Outgoing) -> tuple[str, str]:
+    return await send(*formatter.email(o.alert, o.level, o.ticket_id, o.escalation))

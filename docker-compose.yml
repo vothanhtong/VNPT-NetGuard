@@ -1,5 +1,7 @@
 # VNPT-NetGuard – Mô hình lab NMS giám sát & cảnh báo sự cố
 # Thiết bị → (SNMP/ICMP) → Zabbix → (Webhook) → Alert Gateway → Telegram / Email / SMS
+# Mọi cổng chỉ mở cho máy này (127.0.0.1). Muốn mở dashboard từ máy khác trong mạng:
+# đặt BIND_ADDR=0.0.0.0, NOC_PASSWORD, GATEWAY_ALLOWED_HOSTS và đổi mật khẩu Zabbix/Grafana (.env).
 name: netguard
 
 x-device: &device
@@ -41,7 +43,7 @@ services:
       TZ: ${TZ:-Asia/Ho_Chi_Minh}
     depends_on:
       postgres: { condition: service_healthy }
-    ports: ["10051:10051"]
+    ports: ["${BIND_ADDR:-127.0.0.1}:10051:10051"]
     networks: { mgmt: { ipv4_address: 172.30.0.10 } }
 
   zabbix-web:
@@ -55,7 +57,7 @@ services:
       POSTGRES_DB: zabbix
       PHP_TZ: ${TZ:-Asia/Ho_Chi_Minh}
     depends_on: [zabbix-server]
-    ports: ["8080:8080"]
+    ports: ["${BIND_ADDR:-127.0.0.1}:8080:8080"]
     networks: { mgmt: { ipv4_address: 172.30.0.11 } }
 
   grafana:
@@ -68,7 +70,7 @@ services:
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
       - grafana-data:/var/lib/grafana
     depends_on: [zabbix-web]
-    ports: ["3000:3000"]
+    ports: ["${BIND_ADDR:-127.0.0.1}:3000:3000"]
     networks: { mgmt: { ipv4_address: 172.30.0.13 } }
 
   # ──────────────────── Lớp cảnh báo (Alerting) ────────────────────
@@ -86,13 +88,13 @@ services:
     volumes:
       - gateway-data:/data
       - ./lab/topology.json:/srv/topology.json:ro
-    ports: ["8000:8000"]
+    ports: ["${BIND_ADDR:-127.0.0.1}:8000:8000"]
     networks: { mgmt: { ipv4_address: 172.30.0.14 } }
 
   mailpit:                       # hộp thư giả lập để demo Email không cần SMTP thật
     image: axllent/mailpit:latest
     container_name: mailpit
-    ports: ["8025:8025"]
+    ports: ["${BIND_ADDR:-127.0.0.1}:8025:8025"]
     networks: { mgmt: { ipv4_address: 172.30.0.15 } }
 
   # ─────────── Thiết bị mạng mô phỏng – Nha Trang / Ninh Hòa / Vạn Giã (xem lab/topology.json) ───────────
