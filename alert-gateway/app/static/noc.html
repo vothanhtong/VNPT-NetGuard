@@ -153,7 +153,6 @@
   .sg svg{width:100%;max-width:130px;height:auto}
   .sg .val{font:700 16px var(--font-mono);font-variant-numeric:tabular-nums;line-height:1;margin-top:-6px}
   .sg .dir{color:var(--muted-fg);font-size:12px;margin-top:2px}
-  .sg .ext{font:12px var(--font-sans);color:var(--muted-fg);font-variant-numeric:tabular-nums}
   .needle{transition:transform 1.2s cubic-bezier(.3,1.4,.5,1);transform-origin:130px 130px}
 
   /* ── Biểu đồ lưu lượng ── */
@@ -333,7 +332,6 @@
   <symbol id="i-checkc" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
-  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
   <symbol id="i-up" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></symbol>
   <symbol id="i-map" viewBox="0 0 24 24"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></symbol>
   <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></symbol>
@@ -597,7 +595,6 @@ function spark(pts,color){
   return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path d="${d} L${W} ${H} L0 ${H}Z" fill="${color}" opacity=".12"/><path d="${d}" stroke="${color}" stroke-width="1.6" fill="none"/></svg>`;
 }
 // "uplink → core-nt01 (Core Router (IP/MPLS), Trụ sở …)" → "uplink → core-nt01"; bản đầy đủ để trong tooltip
-const shortPeer = s => { const i=s.indexOf(" ("); return i>0?s.slice(0,i):s; };
 function hostState(h){ const sv=sevOfHost(h), dn=h.status==="down";
   return {sv, dn, c:SEV[sv].hex, st:dn?"MẤT KẾT NỐI":sv?SEV[sv].name:"HOẠT ĐỘNG"}; }
 const portCol=(i,dn)=>dn?"#64748B":i.status===1?"#22C55E":i.status===2?"#EF4444":"#64748B";
