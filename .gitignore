@@ -11,3 +11,6 @@ results/*.csv
 
 # Báo cáo Word có thông tin cá nhân (họ tên, MSSV) – không đưa lên git
 docs/*.docx
+
+# File sinh ra khi build TypeScript
+*.tsbuildinfo
