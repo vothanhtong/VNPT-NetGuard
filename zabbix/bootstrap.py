@@ -227,6 +227,19 @@ def ensure_olt_template(z: Zabbix) -> str:
     return tid
 
 
+def ensure_manual_close(z: Zabbix, tids: list[str]) -> None:
+    """Cho phép đóng sự cố bằng tay (nút "Đã khắc phục sự cố" trên NOC Dashboard).
+    Chạy cả với template đã có sẵn. Host nhận ngay theo template; trigger cổng (LLD)
+    nhận khi Zabbix chạy lại discovery (tối đa 2 phút)."""
+    n = 0
+    for kind, idf in (("trigger", "triggerid"), ("triggerprototype", "triggerid")):
+        for t in z.call(f"{kind}.get", {"templateids": tids, "output": [idf, "manual_close"], "inherited": False}):
+            if str(t["manual_close"]) != "1":
+                z.call(f"{kind}.update", {idf: t[idf], "manual_close": 1})
+                n += 1
+    step(f"cho phép đóng sự cố bằng tay ({n} trigger cập nhật)")
+
+
 def cleanup_stale_hosts(z: Zabbix) -> None:
     """Xoá host của mô hình cũ (thuộc nhóm NetGuard/* nhưng không còn trong topology)."""
     groups = z.call("hostgroup.get", {"output": ["groupid"], "search": {"name": "NetGuard/"}, "startSearch": True})
@@ -339,6 +352,7 @@ def main() -> None:
     print("Cấu hình Zabbix ...")
     tid = ensure_template(z)
     olt_tid = ensure_olt_template(z)
+    ensure_manual_close(z, [tid, olt_tid])
     ensure_hosts(z, tid, olt_tid)
     if zid := z.get_id("host", "hostid", host="Zabbix server"):
         z.call("host.update", {"hostid": zid, "status": 1})   # host mặc định không có agent -> tắt để tránh cảnh báo thừa

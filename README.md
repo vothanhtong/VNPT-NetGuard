@@ -46,8 +46,10 @@ Hệ thống tự động giám sát 11 thiết bị mạng mô phỏng (Core, M
 **Yêu cầu:** Docker Desktop đang chạy (cấp ít nhất 4 GB RAM), Python 3.10 trở lên. Đã chạy thử trên macOS Apple Silicon.
 
 ```bash
-cp .env.example .env     # không điền gì vẫn chạy được (SMS giả lập, Email vào Mailpit)
-make up                  # dựng toàn bộ hệ thống; lần đầu mất 3–5 phút để tải image
+make up                  # lần đầu: tạo .env từ .env.example kèm GATEWAY_TOKEN, DEMO_TOKEN ngẫu nhiên,
+                         # rồi dựng toàn bộ hệ thống (3–5 phút để tải image). Không cần điền gì thêm:
+                         # SMS chạy giả lập, Email vào Mailpit
+                         # (đừng tự cp .env.example .env trước: make up sẽ bỏ qua bước tạo token)
 make bootstrap           # tự cấu hình Zabbix: template, 11 thiết bị, trigger, kênh gửi, leo thang
 make test-alert          # gửi thử 1 cảnh báo giả qua các kênh
 ```
@@ -82,13 +84,30 @@ Trang tự cập nhật mỗi 5 giây, với các khối từ trên xuống:
 | Khối | Hiển thị |
 |---|---|
 | Thanh chỉ số | Số thiết bị hoạt động, sự cố đang mở, số SMS/Email/Telegram đã gửi trong ngày, MTTR |
-| Bảng sự cố | Thanh xanh khi bình thường. Khi có lỗi: bảng đỏ lớn, mỗi sự cố một thẻ gồm mức độ, tên máy, đồng hồ đếm thời gian, kênh đã gửi, nút **Xác nhận xử lý (ACK)** |
+| Bảng sự cố | Thanh xanh khi bình thường. Khi có lỗi: bảng đỏ lớn, mỗi sự cố một thẻ gồm mức độ, tên máy, đồng hồ đếm thời gian, kênh đã gửi, nút **🔧 Đang khắc phục sự cố**; sau khi bấm thì hiện tên người xử lý và nút **✅ Đã khắc phục sự cố** |
 | Cửa sổ báo động | Bật toàn màn hình khi có sự cố mới mức MAJOR hoặc CRITICAL |
-| Lưu lượng 15 phút | Biểu đồ chiều xuống của 9 tuyến, có vạch ngưỡng 50 Mbps |
-| Bản đồ Khánh Hòa | Trạm xanh/đỏ; tuyến cáp xanh (tốt), cam (quá tải), đỏ nét đứt (đứt). Có nút chuyển nhanh **Toàn vùng / Nha Trang / Ninh Hòa / Vạn Giã**. OLT hiện số ONU online. Bấm vào trạm để xem chi tiết |
-| Tốc độ realtime | Mỗi tuyến 2 đồng hồ kim (chiều xuống, chiều lên), thang 0–100 Mbps |
-| Thiết bị | CPU, RAM, ping, uptime, số ONU (với OLT), trạng thái từng cổng |
-| Nhật ký gửi cảnh báo | Mỗi sự cố và khắc phục ghi rõ kênh đã gửi, kết quả, độ trễ |
+| Bản đồ Khánh Hòa + Nhật ký gửi cảnh báo | Bản đồ: trạm xanh/đỏ; tuyến cáp xanh (tốt), cam (quá tải), đỏ nét đứt (đứt); nút chuyển nhanh **Toàn vùng / Nha Trang / Ninh Hòa / Vạn Giã**; OLT hiện số ONU online; bấm vào trạm để xem chi tiết. Nhật ký: mỗi sự cố và khắc phục ghi rõ kênh đã gửi, kết quả, độ trễ |
+| Sơ đồ mạng lưới · vị trí sự cố | Sơ đồ logic Core → MAN-E → truy nhập (như Hình 6.3 của báo cáo), ghi cổng ở hai đầu mỗi tuyến. Khi có sự cố: điểm lỗi được đánh số ①②, tuyến đứt/thiết bị hỏng tô đỏ, thiết bị mất dịch vụ phía sau tô vàng. Bên phải là **Điều phối hiện trường**: trạm cần đến, địa chỉ, cổng cần kiểm tra, việc cần làm, phạm vi ảnh hưởng, nút *Chỉ đường* và *Sao chép phiếu* (dán vào Zalo/SMS gửi kỹ thuật viên) |
+| Lưu lượng 15 phút | Biểu đồ chiều xuống của 10 tuyến, có vạch ngưỡng 50 Mbps |
+| Tốc độ realtime | Mỗi tuyến một thẻ gọn với 2 thanh mức sử dụng (vạch đỏ là ngưỡng). Bấm vào thẻ: cửa sổ chi tiết có 2 đồng hồ kim, trung bình/đỉnh 15 phút, đồ thị lưu lượng, hai đầu tuyến |
+| Thiết bị | Mỗi thiết bị một thẻ gọn: trạng thái, CPU, RAM, ping, chấm màu từng cổng. Bấm vào thẻ: cửa sổ chi tiết có uptime, đồ thị CPU/RAM, bảng cổng (nối tới thiết bị nào, lưu lượng), sự cố đang mở |
+| Sự cố đang diễn ra + Email nhận cảnh báo | Danh sách sự cố; thêm/xoá email người nhận ngay trên dashboard (cộng thêm `SMTP_TO` trong `.env`) |
+
+**Quy trình xử lý sự cố**
+
+1. **Sự cố:** Zabbix phát hiện lỗi, Gateway gửi email `SỰ CỐ` (và SMS/Telegram theo mức độ) tới mọi người nhận.
+2. **🔧 Đang khắc phục sự cố:** kỹ thuật viên bấm nút, nhập tên và ghi chú. Hệ thống ACK sự cố trong Zabbix (dừng leo thang) và gửi email `ĐANG KHẮC PHỤC` có tên người xử lý.
+3. **✅ Đã khắc phục sự cố:** sửa xong, kỹ thuật viên bấm nút. Hệ thống đóng sự cố trong Zabbix, Zabbix báo về và Gateway gửi email `ĐÃ KHẮC PHỤC` có dòng *Người sửa*. Nếu lỗi thật vẫn còn, Zabbix mở sự cố mới và cảnh báo lại (đã thử: khoảng 18 giây với sự cố mất kết nối).
+
+Nếu không ai bấm nút, sự cố vẫn tự đóng khi Zabbix thấy thiết bị hoạt động lại, như trước đây.
+
+**Tạo sự cố demo (trình diễn nhanh)**
+
+Nút **⚡ Tạo sự cố demo** ở góc trên dashboard: chọn tuyến (hoặc *Ngẫu nhiên*) rồi bấm **Gây sự cố**. Gateway tắt thật cổng đầu tuyến trên thiết bị mô phỏng và yêu cầu Zabbix kiểm tra ngay ("Execute now") thay vì chờ chu kỳ poll 30 giây. Sau khoảng 3 giây SMS/Email đã gửi, khoảng 5 giây cửa sổ báo động bật lên; mọi bước từ Zabbix trở đi là luồng thật. Bấm **Đang khắc phục** rồi **Đã khắc phục** trên sự cố: cổng được nối lại và sự cố đóng, Zabbix không mở lại. Nút **Khôi phục tất cả** trong hộp thoại nối lại mọi tuyến.
+
+- Cần `DEMO_TOKEN` trong `.env` (`make up` tự sinh khi tạo `.env`); để trống thì nút bị ẩn.
+- Thiết bị chỉ nhận lệnh từ IP gateway, đúng token, và chỉ bật/tắt cổng dữ liệu `eth1`–`eth9` (`lab/device/ctl.cgi`).
+- Sự cố tạo bằng nút không ghi vào `results/ket-qua-thu-nghiem.csv`; số đo cho báo cáo vẫn dùng `scenarios/run.py`.
 
 Mẹo khi trình chiếu:
 - Bấm **🔔 Âm báo** để có tiếng bíp khi có sự cố.

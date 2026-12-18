@@ -4,258 +4,485 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VNPT-NetGuard · NOC Dashboard</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<link rel="icon" href="data:,">
+<!-- Hệ thống thiết kế: dựa trên skill "UI UX Pro Max" (style Data-Dense Dashboard, bảng màu slate tối,
+     font Fira Sans/Fira Code). Không có Internet thì font rơi về font hệ thống, trang vẫn chạy. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;600;700&family=Fira+Sans:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <style>
+  /* ── Token thiết kế ── */
   :root{
-    --bg:#0b1220; --panel:#111a2e; --panel2:#16213a; --line:#24314f; --text:#e6ecf7; --muted:#8a97b3;
-    --ok:#22c55e; --warn:#eab308; --avg:#f97316; --high:#ef4444; --dis:#dc2626; --info:#38bdf8; --accent:#3b82f6;
+    --bg:#0F172A; --card:#1B2336; --card-2:#222B40; --muted:#272F42; --line:#334155; --line-strong:#475569;
+    --fg:#F8FAFC; --fg-2:#CBD5E1; --muted-fg:#94A3B8;
+    --ok:#22C55E; --warn:#EAB308; --minor:#F97316; --major:#EF4444; --crit:#DC2626; --info:#38BDF8;
+    --accent:#3B82F6; --ring:#93C5FD;
+    --font-sans:"Fira Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --font-mono:"Fira Code",ui-monospace,SFMono-Regular,Menlo,monospace;
+    --r-sm:6px; --r:10px; --r-lg:14px;
   }
   *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-  header{display:flex;align-items:center;gap:20px;padding:14px 22px;border-bottom:1px solid var(--line);background:#0d1527;position:sticky;top:0;z-index:5}
-  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;white-space:nowrap}
-  .brand .logo{width:40px;height:40px;border-radius:8px;background:#fff;display:grid;place-items:center;overflow:hidden}.brand .logo img{width:100%;height:100%;object-fit:contain}
-  .brand small{display:block;font-weight:400;color:var(--muted);font-size:12px}
-  .kpis{display:flex;gap:10px;flex:1;flex-wrap:wrap}
-  .kpi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 14px;min-width:120px}
-  .kpi b{display:block;font-size:22px;line-height:1.2;font-variant-numeric:tabular-nums}
-  .kpi span{color:var(--muted);font-size:12px}
-  .kpi.bad{border-color:var(--high);background:#2a1216}.kpi.bad b{color:#ff8a8a}
+  html{color-scheme:dark}
+  body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 var(--font-sans);-webkit-font-smoothing:antialiased}
+  .num{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+  .ic{width:1.1em;height:1.1em;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.18em}
+  button{font:inherit;cursor:pointer}
+  button:disabled{cursor:not-allowed;opacity:.7}
+  :focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+  a{color:#93C5FD}
+
+  /* ── Thanh trên cùng ── */
+  header.top{display:flex;align-items:center;gap:16px;padding:12px 20px;border-bottom:1px solid var(--line);background:rgba(15,23,42,.97);position:sticky;top:0;z-index:1100;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;white-space:nowrap}
+  .brand .logo{width:40px;height:40px;border-radius:8px;background:#fff;display:grid;place-items:center;overflow:hidden}
+  .brand .logo img{width:100%;height:100%;object-fit:contain}
+  .brand small{display:block;font-weight:400;color:var(--muted-fg);font-size:12px}
+  .kpis{display:flex;gap:8px;flex:1;flex-wrap:wrap}
+  .kpi{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:6px 10px;min-width:0}
+  .kpi>.ic{width:18px;height:18px;color:var(--muted-fg)}
+  .kpi b{display:block;font:700 20px/1.2 var(--font-mono);font-variant-numeric:tabular-nums}
+  .kpi span{color:var(--muted-fg);font-size:12px}
+  #k-mttr b{font-family:var(--font-sans);font-weight:700}   /* chữ tiếng Việt, không phải số liệu */
+  .kpi.bad{border-color:var(--major);background:#2A1216}.kpi.bad b,.kpi.bad>.ic{color:#FCA5A5}
   .kpi.good b{color:var(--ok)}
-  .right{display:flex;align-items:center;gap:12px;white-space:nowrap}
-  #clock{font-variant-numeric:tabular-nums;font-size:20px;font-weight:600}
-  .btn{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer;font:inherit}
-  .btn.on{border-color:var(--accent);color:#93c5fd}
-  .live{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:12px}
-  .live i{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 rgba(34,197,94,.7);animation:ping 2s infinite}
-  .live.err i{background:var(--high)}
+  .kpi.off b{color:var(--muted-fg)}
+  .right{display:flex;align-items:center;gap:14px;white-space:nowrap}
+  #clock{font:600 20px var(--font-mono);font-variant-numeric:tabular-nums}
+  .btn{display:inline-flex;align-items:center;gap:6px;background:var(--muted);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:6px 12px;min-height:36px;transition:background-color .15s,border-color .15s}
+  .btn:hover{background:#2F3950;border-color:var(--line-strong)}
+  .btn.on{border-color:var(--accent);color:#BFDBFE}
+  .live{display:inline-flex;align-items:center;gap:8px;font-size:12px;line-height:1.25;color:var(--muted-fg)}
+  .live i{width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 rgba(34,197,94,.7);animation:ping 2s infinite}
+  .live b{display:block;color:var(--ok);font-size:12px;letter-spacing:.06em}
+  .live.stale i{background:var(--warn);animation:none}.live.stale b{color:var(--warn)}
+  .live.err i{background:var(--major);animation:none}.live.err b{color:#FCA5A5}
   @keyframes ping{70%{box-shadow:0 0 0 8px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
 
-  #banner{display:none;margin:14px 22px 0;padding:12px 16px;border-radius:10px;background:#3b0d12;border:1px solid var(--high);font-size:15px;animation:flash 1s 3}
-  #banner.ok{background:#0d2b1a;border-color:var(--ok)}
-  @keyframes flash{50%{filter:brightness(1.6)}}
-
-  main{display:grid;grid-template-columns:3fr 2fr;gap:16px;padding:16px 22px 28px}
-  .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;min-width:0}
-  .panel h2{margin:0 0 10px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);display:flex;justify-content:space-between;align-items:center}
-  .span2{grid-column:span 2}
-
-  /* Topology */
-  .node rect.box{fill:var(--panel2);stroke-width:2.5}
-  .node text{fill:var(--text)}
-  .node .sub{fill:var(--muted);font-size:12px}
-  .node.down rect.box{fill:#3a1014;animation:pulse 1.2s infinite}
-  @keyframes pulse{50%{fill:#5c1419}}
-  .link{stroke-width:6;fill:none;stroke-linecap:round}
-  .link.up{stroke:#1e7a46}
-  .link.down{stroke:var(--high);stroke-dasharray:10 10}
-  .flow{stroke-width:3;fill:none;stroke:#7dd3fc;stroke-dasharray:4 14;animation:flow linear infinite}
-  @keyframes flow{to{stroke-dashoffset:-180}}
-  .mgmt{stroke:#3b4a6b;stroke-width:1.5;stroke-dasharray:4 5;fill:none}
-  .lbl{fill:#cbd5e1;font-size:12px}
-  .port{fill:var(--muted);font-size:11px}
-
-  /* Devices */
-  .devices{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}
-  .dev{background:var(--panel2);border:2px solid var(--line);border-radius:12px;padding:12px 14px}
-  .dev header{all:unset;display:flex;justify-content:space-between;align-items:center}
-  .dev h3{margin:0;font-size:17px}
-  .dev .role{color:var(--muted);font-size:12px}
-  .badge{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;letter-spacing:.03em;white-space:nowrap}
-  .gauges{display:flex;gap:16px;align-items:center;margin:10px 0 6px}
-  .gauge{position:relative;width:86px;height:86px}
-  .gauge svg{transform:rotate(-90deg)}
-  .gauge .v{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font-weight:700;font-size:18px;line-height:1.1}
-  .gauge .v small{display:block;font-size:11px;font-weight:400;color:var(--muted)}
-  .meta{font-size:12px;color:var(--muted);display:grid;gap:3px}
-  .meta b{color:var(--text);font-weight:600}
-  table{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
-  td,th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left}
-  th{color:var(--muted);font-weight:500}
-  .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:middle}
-  .spark{width:100%;height:36px;display:block;margin-top:6px}
-
-  /* Lists */
-  .list{display:flex;flex-direction:column;gap:8px;max-height:430px;overflow:auto}
-  .prob{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;padding:10px 12px;border-radius:10px;background:var(--panel2);border-left:5px solid}
-  .prob .t{font-weight:600}
-  .prob .s{grid-column:2;color:var(--muted);font-size:12px}
-  .empty{color:var(--muted);padding:24px 8px;text-align:center}
-  .empty.ok{color:var(--ok);font-size:15px}
-  .alert{padding:9px 12px;border-radius:10px;background:var(--panel2);border:1px solid var(--line)}
-  .alert .top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-  .alert .when{color:var(--muted);font-size:12px;margin-left:auto}
-  .alert .what{margin:4px 0 6px}
-  .chips{display:flex;gap:6px;flex-wrap:wrap}
-  .chip{font-size:11.5px;padding:2px 8px;border-radius:6px;background:#0f172a;border:1px solid var(--line)}
-  .chip.ok{border-color:#166534;color:#86efac}.chip.failed{border-color:#991b1b;color:#fca5a5}.chip.skipped{color:var(--muted)}
-  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);text-transform:none;letter-spacing:0}
-  .legend i{display:inline-block;width:14px;height:3px;margin-right:5px;vertical-align:middle}
-  #traffic{width:100%;height:240px;display:block}
-  .axis{fill:var(--muted);font-size:11px}
-  .grid{stroke:#1e2a45}
-  footer{color:var(--muted);font-size:12px;padding:0 22px 20px}
-  footer a{color:#93c5fd}
-  /* ── Bảng sự cố lớn ── */
-  #incident{margin:14px 22px 0}
-  .allok{display:flex;align-items:center;gap:14px;padding:14px 20px;border-radius:14px;background:#0c2418;border:1px solid #166534;font-size:18px;font-weight:700;color:#86efac}
-  .allok small{font-weight:400;color:#8fbfa0;font-size:14px}
-  .inc{border-radius:16px;border:2px solid var(--high);background:linear-gradient(180deg,#2b0b10,#1a0d14);padding:16px 18px;animation:incglow 1.6s infinite}
+  /* ── Banner & bảng sự cố ── */
+  #banner{display:none;align-items:center;gap:10px;margin:14px 20px 0;padding:12px 16px;border-radius:var(--r);background:#3B0D12;border:1px solid var(--major);font-size:15px;animation:flash 1s 3}
+  #banner.ok{background:#0D2B1A;border-color:var(--ok)}
+  @keyframes flash{50%{filter:brightness(1.5)}}
+  #incident{margin:14px 20px 0}
+  .allok{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 20px;border-radius:var(--r-lg);background:#0C2418;border:1px solid #166534;font-size:18px;font-weight:700;color:#86EFAC}
+  .allok .ic{width:24px;height:24px}
+  .allok small{font-weight:400;color:#A7D8B8;font-size:14px}
+  .inc{border-radius:16px;border:2px solid var(--major);background:linear-gradient(180deg,#2B0B10,#1A0D14);padding:16px 18px;animation:incglow 1.6s infinite}
   @keyframes incglow{50%{box-shadow:0 0 0 6px rgba(239,68,68,.18),0 0 40px rgba(239,68,68,.25)}}
-  .inc-head{display:flex;align-items:center;gap:12px;font-size:22px;font-weight:800;color:#fecaca;margin-bottom:12px}
-  .inc-head .siren{font-size:30px;animation:blink 1s steps(2) infinite}
+  .inc-head{display:flex;align-items:center;gap:12px;font-size:22px;font-weight:800;color:#FECACA;margin-bottom:12px}
+  .inc-head .ic{width:30px;height:30px;color:var(--major);animation:blink 1s steps(2) infinite}
   @keyframes blink{50%{opacity:.25}}
-  .inc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(460px,1fr));gap:12px}
-  .icard{display:grid;grid-template-columns:120px 1fr auto;gap:0 16px;align-items:center;background:#120a10;border-radius:12px;overflow:hidden;border:1px solid #4c1d24}
-  .icard .lv{align-self:stretch;display:flex;flex-direction:column;justify-content:center;align-items:center;font-weight:800;font-size:17px;color:#fff;padding:12px 6px;text-align:center}
-  .icard .lv small{font-weight:500;font-size:11px;opacity:.85}
-  .icard .host{font-size:30px;font-weight:800;line-height:1.1;margin-top:10px}
-  .icard .pname{font-size:16px;color:#fde2e2;margin:2px 0 6px}
-  .icard .info{font-size:12.5px;color:#c9a9b0;margin-bottom:10px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-  .icard .timer{font-size:34px;font-weight:800;font-variant-numeric:tabular-nums;color:#fca5a5;padding-right:16px;text-align:right}
-  .icard .timer small{display:block;font-size:11px;font-weight:500;color:#c9a9b0}
-  .ackbtn{background:#dc2626;color:#fff;border:0;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer;font:inherit;font-weight:700}
-  .ackbtn:hover{filter:brightness(1.15)}
-  .acked{color:#86efac;font-weight:700}
+  .inc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(460px,100%),1fr));gap:12px}
+  .icard{display:grid;grid-template-columns:120px 1fr auto;gap:0 16px;align-items:center;background:#120A10;border-radius:12px;overflow:hidden;border:1px solid #4C1D24}
+  .icard .lv{align-self:stretch;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;font-weight:800;font-size:17px;color:#fff;padding:12px 6px;text-align:center}
+  .icard .lv small{font-weight:500;font-size:12px;opacity:.9}
+  .icard .host{font:800 28px/1.1 var(--font-mono);margin-top:10px}
+  .icard .pname{font-size:16px;color:#FDE2E2;margin:2px 0 4px}
+  .icard .pname.sub{font-size:14px;opacity:.9}
+  .icard .pname.impact{font-size:14px;color:#FCA5A5}
+  .icard .info{font-size:13px;color:#D5B5BC;margin:6px 0 12px;display:flex;gap:8px 12px;flex-wrap:wrap;align-items:center}
+  .icard .timer{font:700 32px var(--font-mono);font-variant-numeric:tabular-nums;color:#FCA5A5;padding-right:16px;text-align:right}
+  .icard .timer small{display:block;font:500 12px var(--font-sans);color:#D5B5BC}
+  .act{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:8px;padding:8px 14px;min-height:38px;font-weight:700;transition:filter .15s}
+  .act:hover:not(:disabled){filter:brightness(1.1)}
+  .act-ack{background:#F59E0B;color:#1C1206}
+  .act-res{background:var(--ok);color:#052E16}
+  .act-add{background:var(--accent);color:#fff}
+  .acked{display:inline-flex;align-items:center;gap:6px;color:#FCD34D;font-weight:700}
 
-  /* ── Đồng hồ tốc độ ── */
-  .speeds{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
-  .scard{background:var(--panel2);border:2px solid var(--line);border-radius:12px;padding:8px 10px;transition:border-color .4s}
-  .scard.over{border-color:var(--high);box-shadow:0 0 18px rgba(239,68,68,.25)}
-  .scard.down{border-color:var(--high);opacity:.85}
-  .scard h3{margin:0 0 2px;font-size:12.5px;display:flex;justify-content:space-between;align-items:center;gap:6px;white-space:nowrap}
-  .scard h3 .badge{font-size:9.5px;padding:2px 6px}
-  .gpair{display:grid;grid-template-columns:1fr 1fr;gap:2px}
-  .sg{text-align:center}
-  .sg svg{width:100%;max-width:130px;height:auto}
-  .sg .val{font-size:16px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1;margin-top:-6px}
-  .sg .dir{color:var(--muted);font-size:10.5px;margin-top:2px}
-  .sg .ext{font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums}
-  .needle{transition:transform 1.2s cubic-bezier(.3,1.4,.5,1);transform-origin:130px 130px}
-  .ubar{display:none}
+  /* ── Lưới chính ── */
+  main{display:grid;grid-template-columns:3fr 2fr;gap:16px;padding:16px 20px 28px}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);padding:14px 16px;min-width:0}
+  .panel h2{margin:0 0 10px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted-fg);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px 12px}
+  .panel h2 .t{display:inline-flex;align-items:center;gap:8px;color:var(--fg-2)}
+  .panel h2 .t .ic{width:16px;height:16px;color:var(--muted-fg)}
+  .span2{grid-column:span 2}
+  .side{display:flex;flex-direction:column}
+  .fill{position:relative;flex:1;min-height:200px}
+  .fill>.list{position:absolute;inset:0;max-height:none}
+  .legend{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:12px;color:var(--muted-fg);text-transform:none;letter-spacing:0;font-weight:400}
+  .legend i{display:inline-block;width:16px;height:3px;margin-right:5px;vertical-align:middle;border-radius:2px}
+  .legend i.dash{background:repeating-linear-gradient(90deg,var(--major) 0 5px,transparent 5px 8px)!important}
+  .legend b{color:var(--fg-2);font-weight:600}
 
-  /* ── Cửa sổ báo động ── */
-  #overlay{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:rgba(40,0,6,.82);backdrop-filter:blur(4px)}
-  #overlay.show{display:flex;animation:ovin .25s}
-  @keyframes ovin{from{opacity:0;transform:scale(1.04)}}
-  .ovbox{width:min(860px,92vw);border:3px solid #ef4444;border-radius:22px;background:#1a0509;padding:34px 40px;text-align:center;animation:incglow 1.2s infinite}
-  .ovbox .big{font-size:22px;font-weight:800;color:#fecaca;letter-spacing:.08em}
-  .ovbox .host{font-size:72px;font-weight:900;line-height:1.05;margin:14px 0 6px;color:#fff}
-  .ovbox .pname{font-size:22px;color:#fde2e2}
-  .ovbox .sent{margin:18px 0 24px;font-size:16px;color:#fca5a5}
-  .ovbox .btns{display:flex;gap:12px;justify-content:center}
-  .ovbox button{font:inherit;font-size:17px;font-weight:700;border-radius:12px;padding:12px 22px;cursor:pointer;border:0}
-  @media (max-width:1300px){.speeds{grid-template-columns:repeat(3,1fr)}}
-  @media (max-width:800px){.speeds{grid-template-columns:1fr}}
-  @media (max-width:1100px){main{grid-template-columns:1fr}.span2{grid-column:auto}.devices{grid-template-columns:1fr}}
   /* ── Bản đồ ── */
-  #map{height:620px;border-radius:12px;overflow:hidden;background:#0b1220}
-  .leaflet-container{background:#0b1220;font:inherit}
+  .maptools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px}
+  .stations{display:flex;gap:8px;flex-wrap:wrap}
+  .maptools .hint{margin-left:auto;color:var(--muted-fg);font-size:12px}
+  #map{height:560px;border-radius:12px;overflow:hidden;background:var(--bg)}
+  .leaflet-container{background:var(--bg);font:inherit}
   .pin{display:flex;align-items:center;gap:6px;white-space:nowrap;pointer-events:auto}
   .pdot{width:var(--s);height:var(--s);border-radius:50%;background:var(--c);border:3px solid #fff;box-shadow:0 0 0 3px rgba(0,0,0,.35),0 0 14px var(--c);
-        display:grid;place-items:center;font-size:11px;color:#0b1220;font-weight:900}
+        display:grid;place-items:center;font-size:12px;color:var(--bg);font-weight:900}
+  .pin.alarm .pdot{border-radius:5px;transform:rotate(45deg)}           /* sự cố: đổi hình, không chỉ đổi màu */
+  .pin.alarm .pdot>span{transform:rotate(-45deg);color:#fff}
   .pin.left{flex-direction:row-reverse;transform:translateX(calc(-100% + var(--s) + 6px))}
   .pin.left .plabel{text-align:right}
   #map.far .pin.minor .plabel{display:none}
-  .stations{display:flex;gap:8px;margin:0 0 10px}
   .pin.alarm .pdot{animation:ripple 1.2s infinite}
   @keyframes ripple{0%{box-shadow:0 0 0 0 var(--c),0 0 14px var(--c)}100%{box-shadow:0 0 0 22px transparent,0 0 14px var(--c)}}
-  .plabel{background:rgba(11,18,32,.88);border:1px solid var(--c);border-radius:7px;padding:2px 7px;color:#e6ecf7;font-size:12px;line-height:1.25}
-  .plabel small{display:block;color:#9fb0cc;font-size:10.5px}
-  .ltip{background:rgba(11,18,32,.88);border:1px solid #334155;color:#e6ecf7;font-size:11px;box-shadow:none;border-radius:6px;text-align:center}
+  .plabel{background:rgba(15,23,42,.9);border:1px solid var(--c);border-radius:7px;padding:2px 7px;color:var(--fg);font-size:12px;line-height:1.25}
+  .plabel b{font-family:var(--font-mono)}
+  .plabel small{display:block;color:#A9B7CC;font-size:11px}
+  .ltip{background:rgba(15,23,42,.92);border:1px solid var(--line);color:var(--fg);font-size:12px;box-shadow:none;border-radius:6px;text-align:center}
   .ltip:before{display:none}
-  .ltip.alarm{border-color:#ef4444;background:rgba(60,8,14,.92);font-size:12px}
-  .dark-tiles{filter:invert(1) hue-rotate(180deg) brightness(.82) contrast(.92) saturate(.55)}
+  .ltip.alarm{border-color:var(--major);background:rgba(60,8,14,.94)}
   .flowline{stroke-dasharray:4 16;animation:flow 2.5s linear infinite}
-  .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#111a2e;color:#e6ecf7;border:1px solid #24314f}
-  .pop{display:grid;gap:4px;font-size:12.5px}.pop .pt{font-weight:800;font-size:15px}
-  .leaflet-control-attribution{background:rgba(11,18,32,.7)!important;color:#8a97b3!important}.leaflet-control-attribution a{color:#93c5fd!important}
+  @keyframes flow{to{stroke-dashoffset:-180}}
+  .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--card);color:var(--fg);border:1px solid var(--line)}
+  .pop{display:grid;gap:4px;font-size:13px}.pop .pt{font:800 15px var(--font-mono)}
+  .leaflet-control-attribution{background:rgba(15,23,42,.75)!important;color:var(--muted-fg)!important}.leaflet-control-attribution a{color:#93C5FD!important}
+
+  /* ── Đồng hồ tốc độ ── */
+  .speeds{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+  /* thẻ gọn (bấm để mở chi tiết) */
+  .tile{display:block;width:100%;text-align:left;color:inherit;font:inherit;cursor:pointer;background:var(--card-2);border:1px solid var(--line);border-left-width:4px;border-radius:10px;padding:8px 10px;transition:border-color .2s,background-color .2s}
+  .tile:hover{background:#273049;border-color:var(--line-strong)}
+  .tile .th{display:flex;justify-content:space-between;align-items:center;gap:6px;white-space:nowrap}
+  .tile .nm{overflow:hidden;text-overflow:ellipsis;font-weight:600;font-size:13px}
+  .tile .st{font-size:11px;font-weight:700;letter-spacing:.03em;flex:none}
+  .lk-r{display:grid;grid-template-columns:12px 1fr 74px;align-items:center;gap:6px;margin-top:5px;font-size:12px;color:var(--muted-fg)}
+  .lk-r .v{font:600 12px var(--font-mono);text-align:right;font-variant-numeric:tabular-nums}
+  .bar{position:relative;height:6px;border-radius:3px;background:#2A3550;overflow:visible}
+  .bar>i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;transition:width .8s}
+  .bar>b{position:absolute;top:-3px;bottom:-3px;width:2px;background:#F87171;border-radius:1px}
+  .tile.down{border-style:dashed}
+  .gpair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .sg{text-align:center}
+  .sg svg{width:100%;max-width:130px;height:auto}
+  .sg .val{font:700 16px var(--font-mono);font-variant-numeric:tabular-nums;line-height:1;margin-top:-6px}
+  .sg .dir{color:var(--muted-fg);font-size:12px;margin-top:2px}
+  .sg .ext{font:12px var(--font-sans);color:var(--muted-fg);font-variant-numeric:tabular-nums}
+  .needle{transition:transform 1.2s cubic-bezier(.3,1.4,.5,1);transform-origin:130px 130px}
+
+  /* ── Biểu đồ lưu lượng ── */
+  #traffic{width:100%;height:240px;display:block}
+  #traffic .tl{transition:opacity .15s}
+  #traffic.hl .tl{opacity:.12}
+  #traffic.hl .tl.on{opacity:1;stroke-width:3}
+  #tlegend span{cursor:default;padding:1px 4px;border-radius:4px}
+  #tlegend span:hover{background:var(--muted);color:var(--fg)}
+  .axis{fill:var(--muted-fg);font-size:12px;font-family:var(--font-mono)}
+  .grid{stroke:#243049}
+
+  /* ── Thiết bị ── */
+  .devices{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+  .dv .nm{font:700 14px var(--font-mono)}
+  .dv .sub{color:var(--muted-fg);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+  .dv .mt{display:flex;gap:10px;margin-top:6px;font-size:12px;color:var(--muted-fg);font-variant-numeric:tabular-nums}
+  .dv .mt b{font:600 12px var(--font-mono);color:var(--fg)}
+  .dv .ports{display:flex;align-items:center;gap:3px;margin-top:6px;font-size:12px;color:var(--muted-fg)}
+  .dv .ports i{width:8px;height:8px;border-radius:2px;display:inline-block}
+  .dv .ports span{margin-left:6px}
+  /* ── Sơ đồ logic + điều phối hiện trường ── */
+  #topo-panel{scroll-margin-top:96px}
+  .topo{display:grid;grid-template-columns:minmax(0,2.3fr) minmax(320px,1fr);gap:14px;align-items:start}
+  #topo{width:100%;height:auto;display:block;background:#111A2C;border:1px solid var(--line);border-radius:10px}
+  #topo .area{fill:none;stroke:#334155;stroke-dasharray:6 6;stroke-width:1.2}
+  #topo .area-t{fill:#94A3B8;font:600 13px var(--font-sans)}
+  #topo .ln{stroke-width:3.5;fill:none}
+  #topo .ln.cut{stroke-dasharray:10 8;animation:cutflow 1s linear infinite}
+  @keyframes cutflow{to{stroke-dashoffset:-36}}
+  #topo .lnhit{stroke:transparent;stroke-width:16;fill:none;cursor:pointer}
+  #topo .port{font:600 11px var(--font-mono);fill:#CBD5E1}
+  #topo .pbg{fill:#111A2C}
+  #topo .node{cursor:pointer}
+  #topo .node rect.b{fill:#1B2336;stroke-width:2}
+  #topo .node:hover rect.b{fill:#243049}
+  #topo .nh{font:700 14px var(--font-mono);fill:#F8FAFC}
+  #topo .nr{font:11.5px var(--font-sans);fill:#94A3B8}
+  #topo .net{font:10.5px var(--font-mono);fill:#64748B}
+  #topo .fx{font:800 13px var(--font-sans);fill:#fff}
+  #topo .ftag{font:700 12px var(--font-sans);fill:#FECACA}
+  #topo .pulse{animation:fpulse 1.4s ease-out infinite;transform-box:fill-box;transform-origin:center}
+  @keyframes fpulse{from{opacity:.7;transform:scale(1)}to{opacity:0;transform:scale(2.4)}}
+  .dispatch h3{margin:0 0 4px;font-size:14px;color:var(--fg-2);display:flex;align-items:center;gap:6px}
+  .dispatch .hint{color:var(--muted-fg);font-size:12px;margin:0 0 8px}
+  .disp{background:var(--card-2);border:1px solid var(--line);border-left:4px solid;border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:13px}
+  .disp .dt{display:flex;align-items:center;gap:8px}
+  .disp .no{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:800 13px var(--font-sans);color:#fff}
+  .disp .ttl{font-weight:700;font-size:14px;flex:1;min-width:0}
+  .disp .timer{font:700 14px var(--font-mono);color:#FCA5A5}.disp .timer small{display:none}
+  .disp .where{display:grid;gap:6px;margin:8px 0}
+  .disp .where>div{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+  .disp .where small{color:var(--muted-fg)}
+  .disp .todo{color:var(--fg-2);line-height:1.45}
+  .disp .imp{color:#FCA5A5;margin-top:4px}
+  .disp .acts{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}
+  .disp .remote{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;border-radius:4px;background:#1E3A5F;color:#93C5FD;margin-left:4px}
+  @media (max-width:1300px){.topo{grid-template-columns:1fr}}
+  /* cửa sổ chi tiết */
+  #detail{width:min(820px,94vw);max-height:90vh;padding:0;overflow:hidden}
+  #detail[open]{display:flex;flex-direction:column}
+  #detail .dh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:16px 20px 12px;border-bottom:1px solid var(--line)}
+  #detail .dh h3{font:800 20px var(--font-mono);margin:0}
+  #detail .dh .role{margin-top:2px}
+  #detail .db{padding:14px 20px 18px;overflow:auto}
+  #detail .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:12px 0}
+  #detail .kv div{background:var(--card-2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px;color:var(--muted-fg)}
+  #detail .kv b{display:block;font:700 16px var(--font-mono);color:var(--fg);margin-top:2px}
+  #detail h4{margin:14px 0 6px;font-size:13px;color:var(--fg-2);text-transform:uppercase;letter-spacing:.05em}
+  #detail .gpair .sg svg{max-width:220px}
+  #detail .gpair .sg .val{font-size:22px}
+  .lnk{background:none;border:0;padding:0;color:#93C5FD;font:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+  .lnk:hover{color:#BFDBFE}
+  .badge{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;letter-spacing:.03em;white-space:nowrap}
+  .gauges{display:flex;gap:14px;align-items:center;margin:10px 0 6px}
+  .gauge{position:relative;width:84px;height:84px;flex:none}
+  .gauge svg{transform:rotate(-90deg)}
+  .gauge .v{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font:700 18px/1.1 var(--font-mono)}
+  .gauge .v small{display:block;font:400 12px var(--font-sans);color:var(--muted-fg)}
+  .meta{font-size:13px;color:var(--muted-fg);display:grid;gap:2px}
+  .meta b{color:var(--fg);font-weight:600}
+  table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+  td,th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  th{color:var(--muted-fg);font-weight:500}
+  td.n{font-family:var(--font-mono);font-size:12px;white-space:nowrap}
+  .peer{color:var(--muted-fg);font-size:12px;line-height:1.3}
+  .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:middle}
+  .spark{width:100%;height:36px;display:block;margin-top:6px}
+
+  /* ── Danh sách ── */
+  .list{display:flex;flex-direction:column;gap:8px;max-height:430px;overflow:auto}
+  .prob{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;padding:10px 12px;border-radius:10px;background:var(--card-2);border-left:5px solid}
+  .prob .t{font-weight:600}
+  .prob .s{grid-column:2;color:var(--muted-fg);font-size:13px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .empty{color:var(--muted-fg);padding:24px 8px;text-align:center}
+  .empty.ok{color:var(--ok);font-size:15px}
+  .alert{padding:9px 12px;border-radius:10px;background:var(--card-2);border:1px solid var(--line)}
+  .alert .top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .alert .st{display:inline-flex;align-items:center;gap:5px;font-weight:700}
+  .alert .when{color:var(--muted-fg);font:12px var(--font-mono);margin-left:auto}
+  .alert .what{margin:4px 0 6px}
+  .alert .what b{font-family:var(--font-mono)}
+  .chips{display:flex;gap:6px;flex-wrap:wrap}
+  .chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:2px 8px;border-radius:6px;background:var(--bg);border:1px solid var(--line)}
+  .chip.ok{border-color:#166534;color:#86EFAC}.chip.failed{border-color:#991B1B;color:#FCA5A5}.chip.skipped{color:var(--muted-fg)}
+
+  /* ── Email người nhận ── */
+  .rform{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:flex-end}
+  .field{display:flex;flex-direction:column;gap:4px;flex:1 1 220px;font-size:12px;color:var(--muted-fg)}
+  input,textarea{background:var(--bg);color:var(--fg);border:1px solid var(--line-strong);border-radius:8px;padding:8px 10px;font:inherit;font-size:15px}
+  input:focus,textarea:focus{border-color:var(--ring)}
+  .rcp{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 12px;border-radius:10px;background:var(--card-2);border:1px solid var(--line)}
+  .rcp small{display:block;color:var(--muted-fg);font-size:12px}
+  .rcp .btn.armed{border-color:var(--major);color:#FCA5A5}
+
+  footer{color:var(--muted-fg);font-size:13px;padding:0 20px 20px}
+
+  /* ── Cửa sổ báo động ── */
+  #overlay{position:fixed;inset:0;z-index:2000;display:none;align-items:center;justify-content:center;background:rgba(40,0,6,.84);backdrop-filter:blur(4px)}
+  #overlay.show{display:flex;animation:ovin .25s}
+  @keyframes ovin{from{opacity:0;transform:scale(1.04)}}
+  .ovbox{width:min(860px,92vw);border:3px solid var(--major);border-radius:22px;background:#1A0509;padding:34px 40px;text-align:center;animation:incglow 1.2s infinite}
+  .ovbox .big{display:flex;align-items:center;justify-content:center;gap:10px;font-size:22px;font-weight:800;color:#FECACA;letter-spacing:.08em}
+  .ovbox .host{font:800 64px/1.05 var(--font-mono);margin:14px 0 6px;color:#fff;overflow-wrap:anywhere}
+  .ovbox .pname{font-size:22px;color:#FDE2E2}
+  .ovbox .sent{margin:18px 0 24px;font-size:16px;color:#FCA5A5}
+  .ovbox .btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+  .ovbox .act,.ovbox .btn{font-size:17px;border-radius:12px;padding:12px 22px;min-height:48px}
+
+  /* ── Hộp thoại xử lý sự cố ── */
+  dialog{width:min(520px,92vw);background:var(--card);color:var(--fg);border:1px solid var(--line-strong);border-radius:var(--r-lg);padding:20px 22px}
+  dialog::backdrop{background:rgba(2,6,23,.7)}
+  dialog h3{margin:0 0 4px;font-size:18px}
+  dialog p{margin:0 0 14px;color:var(--muted-fg);font-size:14px}
+  dialog .field{margin-bottom:12px;font-size:13px;color:var(--fg-2)}
+  dialog .field small{color:var(--muted-fg)}
+  dialog textarea{resize:vertical;min-height:70px}
+  .dlg-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
+
+  /* ── Nút demo ── */
+  .btn-demo{border-color:#B45309;color:#FCD34D;font-weight:700}
+  .btn-demo .short{display:none}
+  /* Màn 1600px: bỏ icon trong ô KPI và rút gọn nhãn nút demo để thanh tiêu đề giữ một dòng */
+  @media (max-width:1720px){.kpi>svg{display:none}.btn-demo .full{display:none}.btn-demo .short{display:inline}}
+  .btn-demo:hover{background:#3A2A10;border-color:#F59E0B}
+  select{background:var(--bg);color:var(--fg);border:1px solid var(--line-strong);border-radius:8px;padding:8px 10px;font:inherit;font-size:15px}
+  .dlg-btns .grow{margin-right:auto}
+
+  /* ── Thông báo nhỏ ── */
+  #toasts{position:fixed;right:20px;bottom:20px;z-index:2100;display:flex;flex-direction:column;gap:8px}
+  .toast{display:flex;align-items:center;gap:8px;max-width:420px;padding:10px 14px;border-radius:var(--r);background:var(--card);border:1px solid var(--line-strong);box-shadow:0 10px 30px rgba(0,0,0,.4);font-size:14px}
+  .toast.err{border-color:var(--major)}.toast.err .ic{color:#FCA5A5}
+  .toast.ok .ic{color:var(--ok)}
+
+  @media (max-width:1300px){.speeds{grid-template-columns:repeat(3,1fr)}}
+  @media (max-width:800px){.speeds{grid-template-columns:1fr}.icard{grid-template-columns:90px 1fr}.icard .timer{grid-column:2;text-align:left;padding:0 0 12px}}
+  @media (max-width:1100px){main{grid-template-columns:1fr}.span2{grid-column:auto}.devices{grid-template-columns:1fr}
+    .fill{position:static}.fill>.list{position:static;max-height:520px}}
+  /* Người dùng bật "giảm chuyển động": tắt nhấp nháy, nhịp đập, dòng chảy */
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<header>
+<!-- Bộ icon SVG (nét theo Lucide, giấy phép ISC). Dùng: ic("tên") -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+  <symbol id="i-bell-off" viewBox="0 0 24 24"><path d="M8.7 3A6 6 0 0 1 18 8a21.3 21.3 0 0 0 .6 5"/><path d="M17 17H3s3-2 3-9a4.67 4.67 0 0 1 .3-1.7"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/><path d="m2 2 20 20"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></symbol>
+  <symbol id="i-storm" viewBox="0 0 24 24"><path d="M6 16.33A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 .5 8.97"/><path d="m13 12-3 5h4l-3 5"/></symbol>
+  <symbol id="i-server" viewBox="0 0 24 24"><rect width="20" height="8" x="2" y="2" rx="2"/><rect width="20" height="8" x="2" y="14" rx="2"/><path d="M6 6h.01M6 18h.01"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+  <symbol id="i-alertc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></symbol>
+  <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></symbol>
+  <symbol id="i-checkc" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></symbol>
+  <symbol id="i-gauge" viewBox="0 0 24 24"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></symbol>
+  <symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 12H2"/></symbol>
+  <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M8 16H3v5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+</defs></svg>
+
+<header class="top">
   <div class="brand"><div class="logo"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAAQAElEQVR4AeydB5xlRZX/v6fuve+9TjPTkxjCzJAzkjMiqIiKLLhiArMYVlYXdXV1/+r6dxWQFfMqisrfVTGwiAFFRHJGJYdBMpNjT/d0eOHeqv+vXncPPQMCQ78eBj9W33Orbt2qUyfVqVN1H4MLf0+bjAS898F7L3oa60GsU9UEXI6/p01CAtItEbz3zTyEmEcIE0rf3w1gQsW7YchDCEQDyHOjKNwImAxiw/BsSOvnvQHE+TEWGPsQyx40mYjCDV4CjkKWhFRNE/QyhELdPF7vcs3Aui8omvVCEC/VN/uP5Or+jK+o0BBq5CFHjp2acIeiIeUO0ShqDNbq1Go1qnmDIeHv1fvV+SA9Xs8aRVUUqvNFjs9zijwSpBctup73BrC+HKKifBSYoFmm0J8EN3L3UrupPApI9YWUHoUcpKRE7zMciSD2b/icmD8ZrD/2+s/NPqqsURLWhESGVtJ4NVIaqqt7Y3nvAD+76yE+/csbeOvXL+GE03/P68+8lTeccS2nnHMV3735AR7qrVHDMCflW4GKtCq5ViF6LvEECXUtmChxugl8rNfsww8SfB1MrTSzC82kXFDEWaVnr7aYWoc6hWalShSqR8mNGEJTmZqO6+dq8oRrtE3zhfpkvkaWr8HyAeEtWNY3yG9ueZj3f+sqjjnt13z0e4/w9Ut6uejenJuXG9csXM01SwM/u7XGJ/7nL3z425dz/cM9DDRCU/cRfxN3C27PewMYnu2e6GojxJncdO0STq1RZ1m/554lda6Zt5xf/+khfnLDg5xz1f0S+F1849J7OPea+/nZzQ9y0W3zuUFCvnv5AIurfZpxErbJkArNOOEae8VxnkoJo+9iHqHQfK8J1/2DCV+5bB5v+sZVvOfbf+SCu6v8ZbCLFTKQuitQE4pGIe/jKepVLRmeXhngHx7ynP79K3hkcS/xfdBSNpae8ZQ3aQOIwkMzOGgmFwEacuuNvEpUch7LeufJach1D0ooCzSzrv7LYr580Z9579l/4NgzfsNLTv8tx3zxMt74zT9x8jn38v7v38e//e8DfOrX8/nELx/jIz+9nw/8v3t457fu4IQv/5ljv3ATx372Kk4442I+/D/X860r7uOWR1exsm7U5YIHGn2E6C2kIJNXyYsBIp1No9A6juiqhyo1lYu8jlObxT39fOHieZzwhUv5zwvv4+YFgd60m4GQUbgy3qfqFsi1vnurCL8WIdmeaRwfvZYzbl7dyWm/uIkBeagYU3iNE8d9tsof7bfJGsAoc54MLZ04udJUwnBaOx1BAquS1xyPrqxzvmb1B79/A8d94UpO+tof+eyv5nP+nQXXLezggZUVlgxWWNlIm7OpLxj9irIHFWUPFir7hL6Qslrr8srcsXioxL0rJ3Plo2189/p+/s/PH+XYL17DCV+8mI//8Gp+N28VS/rrFOVKM2gLSQmhFAQalshIEsqhjZJzLNdc/tJVt3Hil2/hrIse476elEFLKeo1OvLV7DejwUl7TuZ9h2/Ou4/chpfsOoUZqSgJQzIq8ELstBRFZVdz8fPgaq56YBWFxgHNCMafNkkDiMofhdyLUVlAUZPCVfRWY1H/ai66ZzH/9P1rOPasy/nweXfysz8u494VyJ2m9GnGDMitFklN/iGQxxkWEiRPQuRY70NiKjviDCs0s73qCwsUDApWULPV9NuAIGfVYJnb5qd865KVvP97D3DcmZfy8Z/czC0Pr6Qul50XDZAnSKyfRmMNK+Wl/nDfQt591iWc9vNl/HG1UXUlKgOD7NbZwakv2ZJff+oVnHfqS/jKSXtz2qt35vRX78Q57zqQb7z3UF4wI6ctzXHldpLo+jAtBAXLi0lcOU9jKnikRcm1CE/L0IwqPiJslqnJ2KsUmfFoX5Vv3jyfN37pOk7++q38+LY+7l9lrPRdDNFGlJWRksithiJRvwwzcJZjeKTfJjTxyqN4AsGrPhd4sEI3eYEQ2uV15JrzjCI3yBrUQp16exs9g3XuWNbOOTes4sSvXM8bv3orF921ikXVjAGrsKC/yn+efyPv+NYNXD7fGPAZlcEqB82EL71zL8776H588h935YDNMuZOypgknO3lNiaXS2xW8rx45xl84qTD2KythtYEEOU48VFofF9i3mNLqdVlcLQmudagaR2WIPdX05pelXK8FBfX1gX9Bd+5+gHe/rXL+PR593LDwqBZ3oa3YfeLtmreF0inMoKCQuU4o3N5Di8LkFrVliZEL4DqmhTHDhjBXLNvM5d3KDRucOqVyEBkRzlOcYae8VqzBfIMA/WcBbUKl/ylh/effQPv+toVnH3tAt5+xkWce30PS4emY7Uhduhew2fesD3nfOClvO6A2cydVqI9K5OlZSxJ0NC4ROObI8sqtFnCAVvN5Ogdp+PyNeSZk2FWyV0X6Hxg8YCxWmcHqB3yiIwzuXH2b3l3X7RRlktN/QDLGjm/uncZJ//3ZXzyPAVjD7XRX08JYt5rbSwajabihomI0giM/qHSMMS3Fm/PHiLqaCjCEJSjmCFoaQouJ7cqy3wXVz+imf+TW7ltzTScVdi8vIRTjtyMn5x6DCcdsRNbdBaUpGTyijAkwmSYRQBjOJneO9VNandsP3cm5TTXixwztQiQuITBoSrVWqPJ3Rjm1e7ZXZuEAUSXHGd6URSS7SCNxHOv9sH/+aP7OPW/r+OaJWV62zqplVdpfR5m3syQZHhOUjOQiCNLK4rU0UyVw2awKvNzZYr+AfbdfWve/Mp92aHT0502KKdeCnRklopsawJKZqY7zWczU+5kQA26OkvyCAkuQFPR8lbOObzOL6KsNJJejP9y40fRGgzRCCL0DDl+ctMSTv7aH/jhtY+wMnSRxy3X0BqCtYMEyHOdXB2i4uUJ8GVCaoQkw8pl/JrVVDu7+P3Ni/jkuVdzY2/BYKMiT1EGLSupFVKyEZPZcB75js8RnFOd6mUGGiLBURrRfyAq3qUpcckwDNSOcSY3zv4b3j1atHrFzCtvaE7ncucN8bO8f5Cv/vZ+Pvk/d3HvmqlUS45CTHoSgqLooK2bJgJBf80ATn3imj4WhLLl11j8sYwlRIjlyEOh51BAM4astGnNlhejk0vnDfC2r1/B+bc+ytCgKNbaXQsN6mKiJoh8F9qtaIozmqIxKCalt9pPPTdximTQRpbkMoQyXYpL2mP8oP4WjWW04zPM12+28Q0gUhDibZhtV63prKfG3UsGOfXc6/j2b29npdgeynuxIMVLykHzYLiLhKhAbLg8jOO5uZuGjaAMUSNlNLlR7lWlVZtCiqpqzX50dZ1//8ENnHbpHczXdjTXIZH5ITmDqroU+Gg86hOvoP66KMTv/J4harKoGOsEPIVemIac0lmhlMkAY4cWwHNiAEFCi4x5X5Arkr9rSZWPf+dyfv1AoCedTk2MulStCiP+tYDPjYqiGaS6gJfGvFz4yoEZfPv3D/Ff2h726KDJR6VrWxcncJB3Q1wyJq3Rmf89S4bwsV7e0SWmssdrdzStq0QlS8e0Hl/Rja/7s+zdnDQSkKz60gcX895zr0Q7KNDezWWFXGgFP6Q1MwrqWQ7xnHbT6SJSnOxcPKUk7QUD9U5+et1STvnuddy3sibDL1Nohj+ZgS/vHeTBFTXMZfIFQZATbSFNEzaf2kE5ex55gKDFMUgYESQNCh28eBr0i6OrdFr2Hz+8kbuX16iaJw81Ch15FuoTY71gw4xjJgGMAM+DJF6GqRTNmPjK8QoUV1uH4oJ+Pv+DP7Gkz2OShV7KVnLqKtdlMQ1ybn1kMStX9BHMxdd4X5ERNCi5lN22mkI5GZ63QRNoeJxnfx/G9Oz7P21PM0NXE2LjIOXX8ip3Lx3k379/M/NWlan6LkJoI+Qd+LjFsiCXlxP0h6nXWNDjpn/JxY0l0kcGVCdB1En5rY6QP/GDq5ivbWPN+tQyJ5Wxmwx/sBG46rYFDNYNc564QhRqEUXRXTa236I7VsWalsCEG8AoldFaIwxqH3v3shr/8d3fc89AN0PyZj4pMGuIsSoWOR3t9DeZG4PJZC65e4j/vvB2eqo5XsGA08RQxuLVNf78QK+CyA701QinyZC4qCZjug0wZ5q2wi2US8TcQnRPjsp7T4T4I4yV2ueffsEtXL+wgS/6yXSi5rwMgDpmtSdH8DdWawM1Blw7P735Mb532QKWDnhiPNBQTHDNnfNZNOgozBG0dFpRwoKBPOPOW3Qxva21wmi5AYQgVzdCYyzninZzU129oE+O/bu/u43L7lkjt1/RVijg6u1kjXYsT8gV5KDADye3EIMAy8AKQSQzk4E4JBpcSOUtFCAp0pZoJCA10RBxGDbBFFj3z6eOhstZ2sg4+/KHufqOhfTr2HtVtcEVty+gty5mpPxgJbyU73yVVB/Djth3Nl3lFMS0mWFmPNP019pFyf61d+Oqj8qPUMdI9IEnSLnn3/wQ37vqfnzaRWJegU+JRjZAXhqEMiAjaXcDTCtV2bwyxJblNXSnNSp+kEwfQjJ9kTPraIoTrZkUCDubfJI6RTNroRDVwas2KbFiCL7y24e4fVXKNQ+t4Jr5NXJXajbW9CDIqmMsMLMzsPPW3apXP+ndTLcWcD5hBhBpiwZgmsWmz5d3iNOvXXgfK9xmVAfrZK4gJB7zHaRJwmbpGo7dYwofe9X2fOFNe3POew7k2+/cj6+duBcfftlcDtqmnXbN+IpmRBrPCKxOkkZBtUYQkd6NBVIhSIFRPgHjnhWheQB23uV30tPQK635eo1Z5E2gbyS7bebYemaHDCDB9EeLUssNwMyapDWZC0Euvl9bvA6+9KubeHS5XJo+kbpsEg0d8qSs0TfwPl63QzffefsRfPUd+3Pqy/fgDXJ1R+lz6Mt225wTDtiGfzlmN84+5UV8+h92ZufJq+nSsuBox/sordAc7/l2MzOt8QFl1Hydi25bytX3DeDjdw+5fzNrvsPQZIGDd5zGlLLahzRWtYxd1zJMYxAFlUV3k9BE6/4vbnuI3965HOTaMobwmvmJr7D7lITPvm1nznjXgbx055lsUXa0ifHMJSRJWaFARS4wZVIpY/sOzz8duTVfe++LOXSblIoG8focbDIGMz0QgeaYbOpJCpb24yWqDc0F1oQO+qwb79rADCfjNjOsqDG1K2W/7bcho6CQdwCjVcm1CtEoHk16xBVIKfEgp8fKfO1X99Kn07EiNbyY6kpWcMiMOl9994t49e7bMrOtRFIpYVk7zqU4cwLDzCgZZJbQNIg0Y48tu/j46/dn7xkFbVmnxnECz/MpWRSSIJpsDAVUhELeLNf6rwcvA4ltvGSWKvjbrtuz65bTSJAwgm8aTqv4lfRahWoYT2QqGkA8zas74wfXPsAdi7sxnfDVnRcLKYduW+Grpx7FPlsYk/QZVUu67EWRctO6h/GM3mUDzaKZYWYkEsjem3fykdfsrb4SmsTC31qSEQSXYYJUhnH0nptrkgTJyEgU3gyy9QAAEABJREFUA0XjoEWp5QaAFU1rNrn7Ff11zr14HnVN1HKjC0ur7DMr4T9OPIRtJpUU/HWLDRMMX3+NMbPhNmYmIXhKmhkH7TCJl75gEmnzc+pw/7+du+Z6cGQ02LI954g9dsDJVQTL8DotDPICtCi11AA0h+MqRd6Qm9KJ3wXX3c6jPblsYgVO7Gyjrd3pbzmYXac42rULcN4REgNnmHPNGc4TkqnG9G74fVmGpXMlJpcTjtlnSzqogvbLFpTJ9QSMTT49DYkuejWra7YPsP+2M9h6WldzCUT13mjKimeYnq6Ze7oGG/Q+aPLnIr/iWOPhu5c9iHV1EWqZPgKt5F9ftRd7zJlCWp4EWUVMGU6K5ymTOG4qNeZOLY2gL4ZZSISrm+42GVHhcJaQmGu+122TviQm5MnXwhOJDcQfhZRKgRfvszVT2sWfYqPEObI0A4uyoCUpSqwliEaRpEWuLd5qfnXnAv6yrMJgXx1XatNs3ZzXHTCXrpJcPw7TH2JotN+G5CZhxKPlaV0dbD5FS4u+k8sehNGGA9ANQbYpts0yiaaLbdszDt1pGplip4ki07UasSVG4Tr4weX34ts7cVL4ZJbxbyfsQUepQaLzbtN61hz3WVhyUH9kQC5JiceiW3Z36amutTGneboWp1cT+fP4Vq9BWMNRe89kqykVMWKCiblcK9EGRa+5DjUW9Sbc9fBqsCphaJD3vWpvdpyRoC+dmEsE42BIFMdxYrzhFAx1VjJMQUHEaM4wM56PKVIdQeyRkDOzo87L9pmtbbAjKCCcKJ7ieOPCHZUREcQ8QqJj3V/d/gj9jTLBZczp8rxh/7mUsylU0k6ikqQliNxGYAOTKM6cjEjjuNRIdXiEkJmE5E1mYQo+2LSTyOTJwIkPZ07Ee16+x9bstcVkgsLqMGLYZoaZ6X3rrjha67AJU19hnH/1HdSzqbhalTe8ZI7cWCqXJt+sS01afkWZBHkBLw8ErRUQGynFyePFQ/CBmeUyr9x/a0pZlSRJm8YyUWS03AD6KXHPshqm2b9DV8Gbj9iDiuzYSfl/bZ8/HuYaOg4WajSgjIznZYom60YCYp/XOWjHyRw0t5PM9L1D2wVj4rxayw1gUe8Q/UMJrqjy8r1nM6tN2z15hSIXm9HvjVNFwkLR1LjcvfKBmoI/5SYBml7qGucIz0F3B6mWNafVvyvLOe6wOUzViSeaTMNOzWsKjdq3mH0GJD7TJu6ZNny6doapifG7q2/FJVNorFnC8S/akY5MQUypQlYyTEyq0fguuck8CKcCwMGaZ2FfFEgiNyn8KroJnC3jI/yv9/bO6fAsIGfPK/aezpHbTiXJSpKjI8YE3uvTedMSohGIyaY5/HV8G/KmJQYQSYq/+qlJKTffspC8q40t2lex16wpYkCKMWvSZDacNx+e5S3IJSomIsgQ+msNVvf1QWLyCkFbwdBC0TxLAje0m4SXNhJ8CaZ1rOLEF+7I9EkdJApyI6oYFxQ+GzbwQo010eI9vmsFjNsATATFFSqX6GuKWB/rb+jot+AtL95TDsxjZk06zYbz5sM4bhYFE6RoGcDKgbqWmxpeuIPGDzKEmI8D/cbvKrEkZdP5yBCv3GMm+249DcRbDAqbcYE57l68jL4ixwctBU3tqxOtSeM2gEhPFLpIo6oIdmF1CNe7mlfutQukMmvRadY6guM40QPgYMGyPvoVAzTRawiTK430aMhN+xKtawlUXFTL1zA1afDGw/bR4VbSnP1N5cvQhxTkXn777Sxa0wva9ja7tpBJt5aQZ1nwoshhlPWV6qGlDephEjNKq9liqtavQruBpnaeJfIn6eZ1SOJ0ojTkcm57pJfBokOtEhKNE48ADMemlpzkMxbkz+UlA5klmu05pdDg5JdsxwvmdFGOxEuWcmiEos6jCqpvmtdHXR/YiqATT3kHiTy2agm4lmAREtPa3Nvbh4mpHbacxubTJuGyJjt627orIZVsPP15Gzf+ZZEMLrQO+UbC5LTml+X288Yg5dJ09pluvPqQHZmsU9947h+Cp/C5Tk4L7nhwIQ/OrzE0kMq0BVFj1jqeI7qWsB2kllWresj1GWu32bNIGwMUraNzLY0KiCELPLJskPgfUObmiP+wxCgEuc21jTfVgj6FVxtQbu8gG1rIe47Zi51mdeqbv9c6b6Ja671v0NPIuOTuJfQUZara8ZiMIhDfR1CzFlxu/DjCWhQDAwOYFLLbdnPFTE6QW177skWFeCjS0PeGO+5bxJKeGk6fR+N6OQoTMGSLKB9FE/BpQ+HRFIo1A+y96yT22WGWbFr1muMkOkKX8qPsHu0Z5Ib7VzIojzDU6MdJW9G+vWKtUWzr5xv6LJQb2mXd9qPeyAdjeU8vCQ12mNVGw1WoaG1bt/WzefLNTkFCKPwgdeGv1T0X3vQg6EsjeZUgqayFZutN6+aRckcmbUlyahN5SVZnrk5KP3LsfmzX3YmcO4mUHxVSsg7ELr+55VEW9LapdzvxH5708RfBwuPisapwtOKK440Lz9gZ5xWghDxnakdKlsg1i61xIX+SzonEcfv8NdwxX8tNqkXTkidptelWBRlAzUnBqx/lvUfvzmHbTFYwGDCTZkV2NORc0eyjawouufkhLalZjBn1ZmKucRvAWLKaLGhGzugU2sRTjDA1ts14y/WQ8MtbF7MaRf+Nqtxic1SeTykV3Ydu38k/HjyHLsUDbkROUfmRj0HFB7+/5THuW1rgSg5j2AvGd60GN16E0VWN4nBapELIKSUO80Fkt145S3trXHH3Yho1tGVqED3O6PjPh9y0ZnYUfZxywuHM6pI/c9opyYuZDcvKhyB3b1x2493UXDuhGBBbhWBiLjdetCYM8VjWyU6ndU2mXpkixdSpJXJzLfjFbvwBkAJggr6S4RN+c9sCHtAOIM/K1KykKglRspNnJcJ4+WlFf+mYseDyglJS0oLoYM1q3nXsbhw5dyqZvpgW5jVkwYB2Tz7UqMuDXnDz/Vy/2GmL67AkxVJPpSRDUQTUbB6c+rTmagkmp5kv/TN5svb+OrkyUenlAZwse7xkJoqMU7mZIOEs0tHvDy+/i/7QjqqJLlMTZrxDTHz/Srs+9lSx+lIO2WsG7zx8N9oqmiQppCGu8Y6SM0x73BWDnh9f/Rg92kOb0+zXd4D4L4J0tskA4qmbLCsQWkazaxUmkU939xRKkUARH5rT0caN3kv5pt1EbikX37WE+3s8Xm4nVR0uAWsZC0xU0qqI/BRzOxp87IS9mNMBmZSdaIK4YORyc1H5Navwo2vv59ZFA9oqtmsrHRC3tJc8Uzoy8IoGQuuUH/l18dYq6GhvpyxvEBo5iLFWkJpbQa6j0dX1hItvfozBWqGZUiWTAaia54MBVEodWLXKu094OfttNQlSJ+WWoGHEf6k8TaRYYN6iPi64+REtn5JczcRj/ClNnSwp5CEcqDrEWxPUYcz1bIvC+my7jvQTUXGem2biHjNT0rxX7qtMqnUrReHsSLNnmkW3PtrWa1uJlpK4pNx470punNeDlafgXMZQkRLMZAweOZ21MNp3Y+Zjx4/lIA9YEv+mAyu08vvGav7x0Fkcv+/mdOgDWaZ1nayNTIaAd3i1q2vpPOfyB7l3SQ2fJ5irURUyH0pMa+tiemeqXVVGI9QxHK1K48ZkZs212Mxob6vIA+SsrKpOgY+z9FnTOWoIGYEerYM/uOwOekKFutylj0Yh9z/cRhb4rEeZmI5pajQUsIakQvxHHXedWeNjx+3FFqV+KVFjxiAukt0ET5HAjY/0cuVtj5GXN6PQgmFqY8Fw+iC01bQ2KpkMXVvrNBoPrUvjNoCohAiRJCcj2H6rzXhIR7SpFRRas2L9eKAmIV1530quur+XutOsb/p9MNPsF7AJpiRLCLlR0pfL9upCPvb6A9iqvS43PkyziSdNEbn0BkE7pQX9CV/93b3MHzCKWr3JkZFpmUjILGf72dMw4SriG/UlQiy3ANx4cYwqP+ZFkbPbjtvy0OIenBQVWuCq4v/W5YKrbmV1NoXEPKlijOauQ4Q7Z7pvelfR9FAp9C7lQ29+IUfuNIOOjqkEm0xJyjOpkxjMhVzuv8GFV97F1fet0SYvxSWDJFoazFT2UFZ5mznTVF+obQLR6I2WJTdeTGbGqEISl3DCC3fioUeWkstdZXJmbGDyRaH9byDQzxCDXDZvAX+6f0jM54SiIa/iKbQz8GpRSIjykoyFDRzuGTW3qLSnAhmiRZAsAqFJX0kHOG88fHvevt/mTJFcMknaJYHYrq7ZHLT212TQNz+ymu9c/RCDWgdyBbam7/6pljrnPEFxxNaTE/aa0UbhuzDJNMgwIr/PiPBn0EhkPYNWz7CJGew2p4vFD8+jrybUheAZ9l3bzBzN0728Qb/8/w+uvJtFA6pLovWrVRxE2SZ1FV4eD/k7I9XWLpVy95g1yAdPOICZpUwBapABe7wMt/Ca1vLlod7P6qrx1d/exqLeXJ3VLkul9LTZLsiDWjHE7nOmsFn3JO0EMnlA1xwHQsvYfxYaeuqxQ73GzLZAr6J07KnbPtlbyUbMmrZ+GVfcuUyfQ3sIlS6Czn6DEGrSP1m357TORaOVESDlJqJktlvBF951NNtPKnC+wMwY9ZJBRqBHqlnGD694mCserCq26QRMq0IuvoP8psfLACquzn7bTWVyWbsrczIuaxqZqS0tSi03gE4FQEcevC+LVg2IIVn7BhKaSDoNGdFAaOcn1zxIvy/RGFgjowjC5DDnlG9al0nx8ag2FW1ehvqvJx7CPjMn0Sal1fXJ2rQEmEltI1DVce91C3o49/KH6at34V2FeJweFEMF4SAajWb5lM6MvbafRYLkGC1fInDCMZb78ZbHLU0za9JgZkQrN51p77XntixavgAvd8gzSEHMRfASZE4V+UF+P28hNz28RrJISdJMeYVo+EGC4TlPDi1KOK3ZiY6oQxnq+lZRrFrFR1+7Ha/dazZlTYSQtlOWDEz8Nbz6KL7x9ZylfVW++Yu7eGhNoGjulmqEpCH5tQmnw4vRwiXssEXGjjKkOCnMDDNrOefjNoCxFJmZmEiYM30yd93yJ4LcYlRsBJ4mjbbJtP9dbQP87DKdh9elbnME8R2cys2CpsHT4Jr4115GalJIIkPICNXJVMrtvO1VMzjl4N2YXMloTgYpMc7YRh7kvqXs+oDcfcKPbnpMUf9yGjLsYLnIFT7dwWgm8Vqp93Dk7rOZ3FZC9tOsnoibazXSTEx1iOIX7bcvA7VB4qyOyo3wTMYqtIW6et5yrryvR+eIcn5SujcvI8gFkdwRIT0TZBPYxkwz2sokOr8vNfrYt3uQfz0+Bn2BJNE7uXKzYVqdyvicImvnknnLOOcPD7AmdBEU6JobbjOW1ExeYedux9EvmE3FFfDEJrQqRYm2ClcTT1zLEq2D++62Cyt65MLl1p+p8iOCKoHz/zCfNdowl3XqZaYZ1jQAr9eR3AmUhnxQBdcAABAASURBVEZ4Zlf0QoazFCNj25k9/PcphzPHpjBU6tWMlcFqEkS+4wRIRpQ8b2kfZ/38OnprHZgOisom76YlE2FhTErE74u0jG7fXdIOoq43JpiYK0q0pZhdmoK2M11ZiXIS3XYUFpg9ORNFKKjJ4n2hKFhHIVfcvZwbF64hr3mClK+7BOpAayghCmMYHxOYTEOsA6LdzJo8mMatCCIpifjrSpZz5psOZcfpnZTbg4xCH3vUFjUsCGj+0pDr728Evvi7h7hriTHkCxra59fjW5cQrEEp8qePPk7uf4s2xyv3m0NXpQ0fPxcLl4ackEuSbS3egISQJnKNxozp0+QOE8yk3JEZsf5oPrp4CcQp+Ouve75/+TyW9kOSlqjXh/DCB8Zwkmaaz8NPz8XdzERXoDR1KpWBh/ny+47goF23xolGSyBzKaaZHclMxVuqOCjHOPsPd/NLfekb1MedyJNexSbEm7rhNQmCacbr7P/QXaax29ZTZPh14uFR0NZxonh1rUZsNqysQhFvuVwmSRJcXAP/ykA+tiOloYj6insWc/3Dg+RJB6FRJdEx6F/p9pxVRxOsdMkHrLqbT73tCI7ZqYM2k4rFYzTm6L6jCIIMPtfyV8j9//LPC/jmZQ8zWJoiRaeifVhGKjQvU+BbaM8fd1Cbp/287pBtmJzleBlOnFDrtm52adnNtQzTCKLIuJk9QelmhpmxfkrNUx8qGHApP7z2AfrqmZTf0Mqa0/yW9CR91sexMZ8jB6FvPv/++r054ZA5VBT0ll00C01mZU6z1XzQYa+nqql915KFnPWre1jemEpaHUBefj1yI8YES7QM5EOccPD2HDBniraPqpdHCCFBgmP91KrnlhuAmYnex+FpCdXMMa2Ftz/Swx8fXE1d0bJpRtVdGS/H+rT9W9BgnfU+rIfQ4nNBIkXEoNTV+3nzC7fjvUftznSkHEritxQbjRh9pjOBnFD0s2BNjc/8+M/cv7pNy0Y/eWJ4rf3NxiM3Jw+BvKDLO9h5hvG6I7WNbIv4KqTCn2pijDSdkKzlBrChVCZaI+tZlfMveZSeWkF0eUgoTffnpQ250g3F2dL2mtFIcbl2JH5gKa89eA6nvvYwuvVhJnUliriY2+Ni9KI30Wxe0Shz5o+u4fJ5VariEVmZJyGYLEpXpNFsuOBKbbTnvbz1Zbuzy7SSWoG5RIY1ine4HROQRkeYANRPjjIuEWNBnHL30gGuuLeHIae11SaO2Sen6KlrDSN+nErqK/gHfdn7jzfuz9yOAqdjW1NXU/CmTAFbIG75Cq37PT7ha7+5k1/cvpL+0hQpPQet82hOx7brQ5b38aoDtuDV+8+m3QXMrAmxnZnFbMLATRjmv4J4rPJjObrFi65bwsLaarw+g8LEMswGJ6e1u8bLd2rnP954KHMrnrK2f17K9EivOgpW9rgBFIHzr3+E71x6P2vcZMz3grZ5IFFrGdEDY5PMi923KPPeY/ZmRluOT8pqmjSbmFkzn8ibqJpI9E/EHVkqzGMBrfHGsiHP7+9cQE0CTVQTZABB3eL7CCq2/Ip4x8I6A0R3nhdkkoxFd07gwG0qfPptR7L9ZKOkwAxKuCR6q0BJXmsoeoNGP3UtXRfc9Qin/fROhlyHjKJBSBTUqj4oyvdWFdN1nA5/XFzbtdOZmlb56PG78oJZk0h9CbMgQBAlxYQnN+EjPGEAuUod/kS3mmNcd/d85q/qJ2g9zXUeECTwJ3TZmBXah5c62rUtbcP5OnvPcnz+HUex07QypeZv/QJOJ4CRpKisGCJkFqhnCZfes5xPfutGVudSOsMKDFoO1KPJVWwfq0144vZ3aqXBO4/akYN2mkNJzc0S0rj2R+QbCTa6AZgZLgAGA4r+L7vjMXprRjCRIgE0X/DcpUynmI3+Hsop7DnTOOMdh3HQbH3V0ywPCs+SUtIkLi5fcc2PMFAvuPzhPj5y9iX02PZUtd43guELI3jDC1AdWgIsejodlLWzmtceNId3vXhbuixg4j9JUzb2BJDU2agpaDQXjUDMLh/o53p99s1LnSABsAmkhtx/uS1lz8n9nPWOwzloy0AhtaBPu16neAr7m1RGRUUjKLzn1mUDvO+Lv2UR0+kPK/DaNXgzzARIxDIGrSbDz+Iz0Rj/sOt0/vXYvZmlqd+u5UA2QB481tz5NId40lurK0Vdq1E+Nb5oALFFTev9zfcu4tGBNoIEZBJMXHOJwo4NWghRuGsBKSWONQJo7MQ5Erl+lySkqt9jasJX3nU4B8/tIHVtosTh1M/Fkm5RUY0wyFDi+NOiVfzrNy5nYbWboUZCogARHWsTzUa4Q5z1AjFJpq1jScHucTun/J8Tj2DzNiNV0Gc68UycypZABDZechtvqOGRzJAojZoPXHzNPdojJwTVeD2HEGh1iopfB2dzCBGhMREkzlE0jJB2KtrXZ93NE05/24vYZ3YXiYyhQYlURLvYRZRGGq2ogS+44VHt3c+6iDuX1Qnt7dJxg6IRP1gZZiOAcleFUobrX8Mrdt2Kj590BFvLyDKN7RK5fYuUDAPq1wQ2TtroBoDcXJDw+iSn2xf04yXkyKqXK435xgYng0gk9EwR+n5bOr78zkN50badOvlTBC/aopKi0iNdMc91atfXKLj+/n7+6YzzeZRtyCuTpfgGZh65CgglQaIuJghkYTKT/CBvfuk2nPau/dhuMrTpRNBpGYxsm5n6Pg7qtNGujW4A8SMRBrfd9yg9vhNT1Bu5jcKV1GJxo4IPRmdS57Btjf865Wh23axEkFHkVpJxJjKEvEmPieZIY62Rc9HdK3jbWX+gN9seW9Orbb5XO3CWKkSoiI1UEA0AolF0Jyv5wBFb8ulX78M2HQ6H13pvxLFTpzY8d0nDb9zBI/smEVx190IG9fnX65g0CtaIyQgqjIVYu6EQ3f4oBIK6BylCWSxLuxpFFORk4r7s1/DqfWfy5Xe8jL2nt1NRhO4DOAVmToQEzXZCTl4fpM/D+Tc8xL9/73qWVqazqtpHWg6UtNc3Rfz4FEva9Qzxl0IVbSN3mjrA5962B+9/9f5MLztKrkSp1EGSlARJJEqgAXV/Li6JYOMOa1r36gqKHl4+RE0zJp6dNykwa2bjvUXFj8URsUYDG11iTIqVU6bU3saUsIJ3HLk1//a6vdlxSiqDcARXJhFdToaSCEwwVBtSkGd85eJb+dfv/YGeXC5fxkCaUFOMUGsEXCWV/oeg1EtQQDnZLeZlu5T4yntezgn77kin8wRLhD/BmdMYholQs+Zdpefmcht9WPHbV/MsXNGnT6bphA9vpgHjKFJkzJzij0pSMLVYwQf/cW8+/pq9mNNWwzkdw8o4g2a9mUOmQNwSDlnKg4OOj33/Kk7/xZ30T9+Zuvb0Lk9wmvGBhKQSaDRQqZPSUIltJjf451dty5fefSSHbtFBe8jJ5FZMWAtvbErJbWxigk4BewcbLO+tQ8hgVEFMTIqz38wwKTcu7mVXY8f2lXzhbQdy8ot2YJprUJZLzklxUn6qIM+sIJf77s8yrn5oGR86+0p+cXsvVGbh6nUZboEpekuiUi00A8Ak1JkZVvCqXTs5+5SX8oEX781WJeTytQjJiEIz1vG4+CNPwgYzO1EdNroBSGasHqzpwCTFaGAhKBd7NgLKnu4abfpkORGbcKaJSjI2p+XGrA0nBXdnnhfv2M5//dPRHLPnbLrTgkx7/zwXJu+atDjLyRuDzW8U513zEB/51mVc94hOLbKpyCXI4TdIXCD+7jFI+VnI2Uxr+yu0t//K+w/iq+87mINndzI5cSRJG5ZmgpRUEX+aOpDhiDw2lSSKNj4pA9U6dc0K9CUtGkCkQCJ9RvPCRhuO5CaFrwseM5lWQw00hpUqJNqezSr18/ZDN+dzbzqMQ7aehouWaBVIypqVCWh7Wpcy++QB7lwR+M8L7+VTP7yJeavLFArYrGiQCU9NuwBLS1jRz4xSH6/cYxpfPGkvzv3A0bxqh6nM0Jc/J08SEuGUdHWhEhaZlBm6RAYh+pqPm8At0rfRySh0FIpEMhEzwawAF7AkJQo+G1rB7jMbfOr1e/PJE/Zi126jVORUZBxe67FXTOCsRuFrxB+kXHzrY/zzN6/gW9cuZnXbFiSdXeRmAuHMAlO6El7QPcDJh07lh+9/Eee8e19et99mTKVOKasQ/3N2p+UmgpmxqSf3XBAYP7jErdhEyMf7HHNGSa58auiTcmbytXceypsPms2kTApJKjjN4EIzPmjGe7mUFYNV5i3znP7Tu/nwObdw61KkTOForKCSr2bz8hr2n1XnHQdN46vvPJj//ehxfPmtL+LwbSfRncgw5EU8FeK3gqRcwZzDTGM9F8LdwDHdBrYfd3Mv1zups0JGThRUEMboCaK4IuhxnSvWrQ9rG5jMSPgcHpMykYtO0m7a9bxT5wAff/2BfPrNh3Pg7A4qCQRL8S5VLgwyEhP3y3rXcOGND3Dq13/Jz294hM7uLdltepA7T3nznp186OU78cNTX8GFnzqO0086kBN26WSrdnTw43GpvvkLnHAlWt8Tjdv8RY/QP18ut9EJNZgxqZ0ZJfCNqDoI+lM1Fv/MYAwY6/6hd033KqGjWZwoqs/l0oOrUCoSuhuLee0+U/jWh1/B2188my3bo3E4jZAR999SP02mZTj1WsGS+SuYrMXiX15/GN/8wAH85EN7c/7HXsG3T3kZX3/vUXzi2D140dzJzJByy0RKs0iCZrvoEi0pI8nAFOmbgk2eR6kpi41Jr+TOlI6E/WZ30yalRaXEGQSSICCPTCRqFFgvKb6S8D26kcYpXC9TLk2mQ2ftB2xe44tv3Ucz9RD21KlehyJ76Q2zBBPQxGxNjEmSUKlU2GWnubzmxbtw3K7tvHKXqezU7ZhbLujWuUApuiZBXCowcC4hSTLMbC00kT2Pb25j0x402zIJ9fiD59Du1kioUZgjZKhe8RvOsxbWpy8aAJr9TkpwRaA9Ceza3sdn/3EHzv3w0Zxw8E7MKGdakUtyEAlJkmkM11RYxGVmMSOeD0QoZ1IohmXdeN9B6jowffvPLdMpX0LdEqJVxm5GqpYpzrkmsBHSRA/hJnqA9fE7SdJpf374ftux7zZlnZDVJVQDc7qkeRmBydU2QWUViTD8rHVXD20uo4uCuZPrvPfVW/Ptjx/NyUfswFztuctSDiY8+vbutO/HhWZ/dWvmUekRohLNTOaYkBZliFu9JKdUirFJkCEUlHVi2CYYbuuIKZIU878VGOZqY3KT5wqgHG0KAk87UXvy2Qml+kqyxOELR1oKmNWlrxo6diMqHhlHsEw6amdyupLdp/fyidfszK8/8So+9Yrd2H1KiSzOZJ3Hx7amWWsuwVmK0x8Go2BmOBmJ2XAeX5MhQ4BU3gKNg96ZpVh8QamZm1qYGbr4W0puYzOTViRtLfRJMcjuszo4612HcfxuFbrrS+gqJYS4brsySdaOSyu06bBoRrICzpTBAAAQAElEQVSG3Tt7OX4H4+y3HsnP//3VvOcls9h+ktfab6g1iUvwScLfnIaY2OQmFv0Tscc4uqpTOicFW2HsPK2dr//La/jhvx3H+w+fyrHbpBw5o85Rswpev+sUPvLyrfn+B17CZZ99Lef982Hahm3F5ooky6FMwyoUwYh/Tnf3xOH+XvM0EtjoMgs6eSvJC3i5WlfKSDXbJyuQO3ybDj75uv346Udfwm8/cwy/+MRRnPu+ffnUcbty9A5ddFccDe0aqu0N6iUjSdvIdKJo5pENAKG53JtKf7+euQQ2ugFkrqTVFDIZgJmRJA5nKVlSpmwZjpKgQmJtOAE6aEGndwlGxaBddZWkpCdwMiCXppgzsAj8PW2gBNwGtv97878xCfzdADZRhW4sslpvANooB+3RiUdwKkdGYuAXVIigbN0rttGLZhZzvW22jxVa1/WoSy+a5ZgXevZouyBotmy+UaWu+D6CiqOXjosJI33UMvYYfhXbjcJwzdq7qr3a+shDE1ShZw2oJk9WFj0j7+MZgxqtc8Ue61SMtF2LL/L6VDDafrTNusjG9dQSAxhlOubxJ091GUBd+/xCUb4X0cPgVftEUYBp/1/g82EhDnhPTXW51vQY4YcRBQQp0iuALISioTZNlaqND3Wd4Hl0vICGEqgBw8mrnTYcNEio46grWtQxD7ma5LEsKATDrR+/Bwm85usUAgRez2Mh1/PjIHq9AlNxF3EXoilEQh5H1+SgnqvNCOR6/3j/QPwi+ZQgZoPoVEYT/xjc4y2O2wCikEeJiIwnUojOctCncxJ9Y29ozx8kFAQWJPnRxiN5ZIrEcEmBb1TpoEFJ/VxoqItHoR1jk9CRCpejgFDFySicvgTGX+l4b4Swbo/4GKQw573oaejUTyCPkMa6CBHhmAEiD/Gxzcqk8Sdr+sDkxNNYSHQ28Tg0FNCa+A0kkQ5BxBEh4olgGjvTKaVLNKpoD03aI/2jUMeEcxScyo9DXaZb6H0QKvUULV70hyCuBKoc1zVuA4ijmw0LPdc0zKXMWijRkPDyzBhs1DT7ColaLbV/132dy0sYddXEH18OZhWq2gnkloDaWmMQNPP1eu3l9Z2/oT55Uyxl6q5N4Kj7Ks4VjJCytn2i8bPGENFIQuzjUvmmII9Rpaj2EfRubeNYGGYFr/EbOlgaSJxMMlsLORme0hjIxFtK9CSFjMnHbakUM6qgmDuLYg5q4/EisBCOiGcUhp9LomsYNAU0nmSocRpqW3NJ0ytG76rzUomkEH0+UjtuiJSNC4lzwyi8rLzWaHDGhdfwuZ/fxGcvvJkzf/1H1tTqFHJ9hYSChIPENXbAoqjR0Cy+8u75fPWCq/jchbfwuZ/dyK//+AArGyWChBcI6hIBrnl4MWdeeB1n/OIWzvj5HXzl59dz+/xlBJERZASSDnEodWhehbadgzo/iP+zyc+dfwOnX/hnvvCbP3Pdoz3UKpMo0rZmu7U3dc5FbxCt8xYt5vSfXiya/sxnf/4nQcz/zOcvuOVx+N9b+OxPbuLzev+9K//C7+atYnXdN2mIMol4QyFlyaDiMnDp9TfzhZ/foP43c+bPb1Z+E6f975/43PmCmAs+e4HKF/yZzwli+T9/cROfVfnMC/7I//vdLazoHRR+SUW0RvzjAYltPN3Vd1gvmAzBZSm3PtjLFy+ez5m/7+HMXzzM7/64mHK9ipyzZkCjablxVqhn80rlFvN6zud/PY//umQ+Z/3yfr5y+WM0pJgueRDkw0N0eZr1QeXHlvTw9d8t5rRLBFc8wv+9fAVvO+MXXH/fcoZysRMCJq9RFLnwFyTWQCcFPLZsOZ+7fD6n/+Z+vnrJwzy8bJBKUSeV4Y6lJzoAS3TXUfXqmuPMy9Zw5iWLOO3iRZx5+XJOv3ShxlwqWMb/vWyVoIfPX7mKT/9mCaf+6C7e8eVLOOhf/pvzLr+P3jzI+Os0igbIoJy+Nfzg+gWccekCTv/DQj73+wXDcOljnHXVUs68cjGnXfogX/jDAj5/8QLO+O0CzrpiOV+8dBmf/8N8PnPFYs6+9D5WNwpM3onAuJMkNm4caxEkzvGh176MvH+Amk74ipLxX7++hR50alcMgo5udWtab5wdEZDL//FV98pwllFNOrGObvbdups9t9+M1EUOI7A2eZlSVV6hakZdBlFveBamc/jYj2/hz0ur9NeG8PkQcTloeg+5T5GFyfUXWte9liev5SngMDOiYa5Fvk4hvnEUPhMkTffcWLGEzryH9tpS2qvLaOYqTwlLyIYWUQhvX3lrFmT78E8//iPfvelB6tUGqQwqV5CbN1kx8qxM/MxcR3h1qJWW2hkMGdVGIk9WoVozChHdMBhUDFLTR7JQGL7IqGWTRYuWyHVoffYP7tl3ffKeu2ye8tK9NyOpraRhbTzc284Fty1D/Gu99c1OccZFiAawqN/zg2sfwXfNhOBJqit590t3ZIvOkpQTm0sKMRuB1CdSndOTwySUxEr0DwRuXxo49eyL+fOSGlW5/erQoARWqJ0nBGXyA2hNdVQw5SYsNFPzZbM0fIvPETRuMILGqzOIyxrss3M713z9zdzz1RMFbxyGr72BG7/yFq75wkl88CWbU1lxG7kCwWplNv99/jU8Vi3wwpPoxLJNXuCQ7adz9OaDHDu3xvHbNviHuVWOmVtnxykNSq5ADktyKNi2a4BXblPlH2b3c8zWAxw/t1/lAV4429OeDstxmN7x3d34uq/bWxOK9qzgA68+kJm2Roy3U8m6OfO8K1g6UJUK6gQpOfYK0ooncPENd3JPj2NoqKH54Hnx3ttx5M4zqPhBNYtKiMpQceTKvMMJNFXIZADxxyPltjIha+P+NW2c8T+/4e7FvXiXaawgFxwV4AleeKLcmsFCImxGpHf4psexlxQWbFQ0WkDySTKXDtoHq+xYTpmhsGFGuzGjPahszEphtyk5//Ka/dhnmwwbfJCK4oCePsfDfTWRmiBTIvNDvOvYQ/jBh17BDz/4Mn4g+NGHjuY7p7yM1x+8jfgZIBOZJatz/EHbcu4Hj+W8Dx7F9yN89JV6PprT3n4YMyaVRK0a6j7ea5TLZ41HoQhRmbrJglNSudmD5nRw1B5bCmdCoSh8QQ+cc+1C1tSHNDsGMc2Qhg2wqBr44XV/oVH1JFaTkDxvOXgmFcUSLsYGMhKcwyxCVJghjORaXpy2iXXFBYfu1MH0IA8jA/J5hWsXTeVj517Poz01fF4l1VrZ8DJGn+DSBl77ejQWRGswIAJrU1DJ1V3Ti+Qux5I6pYpq00CfRo/jO5/iZCRO9Dk55BjIlkqT6EoTuuTus3IHQ43VBN+N8zkucQS1966Dijk6sg5NlAhttJcqtLVVSPI6lmoTLBwubaNkGZVSSWO305VNoqTlsaPSTmd5mnCURb5oMhE7zsuNs/8TuqdFEFN9vOdNR9I22CvxgJu8Fd+78FoeG9RMsJQwOID5Er+84nbumN+g3uZJapM5cs9ZvHDnLenMMiykmGZxHMDibQSCS/H6c2lBKHp51b6z+MxbDmGWW06jbtR8Ozc/VvCh71zBg6trWoMHJGzI1MfX68gKRjA9dRaarwM+FNQVLLqqY1K5XVj6KWxI631dECi8CWWZeuK4dUmVeYunag2vUGnvxOUrmSbl4qOxaWjnSFPxJSNwZuhibAqYHg2n9+YMs2FINBnSNGv2jeVEcY3Z8DvGmdw4+z+hezBH6lJ2mOp4/UFTKVsvBSkD5S0494r7tRR4rNLBgiH4wQ0PU3XthAFjkl/KOw/dnsllMDEf8SSmMuumhmaUDwE0o1BAVw4JR+01m4+86YVMSdfQGVYiCXLjkhLv//Gd3FPtoJqnpBI8SSIFrovv6Z8Mh9HIB/nL6sC/n/dHPnTuTXzo/90ouJ4Pfv863vbFizj+kz/l7aedR1/XVnTE/5hk5XxedshmbDm5nZjMDDOLRZwTRnPN8pPems2M5t9In9F2ZkbsH8HMGG96CiqeHeohbXlC3k6HdPTPJ7yALTsbOiELDPYHzr/yTq2JQwwlJX513W3crzUyTvK20mYcfWA3B8+ZhEsSGmI9SPumEzFpeh1CQiLEEmAhN21FG5XCMY0+3nzgVD7ztv1pm1SSFyjJBafcev8qPnfOb5jfV+g5FyovzMqi3ATCRIR1BljvwUhIvBGSIZaGyXzjygG+d2vK924Lgjrn3jbIzx8sccXCmSy2LViu4Lc+sJIDdt+S955wGN1ZAydFmWlA1k9PVodoNAHNZM37xN3ceFGbGWaPQ1tWwsldtUmRO3VP4si9ZoEfICh4Wuan8t3f3MUjg3UuvG4pg1rLQwEVbaNee9DudHQ6HEaq2e2CSnqPnhmTTApx1ORlEoKTe07qJNbOlNJkjttnFh88bg+mJ6sxHS71azm45IGC035yLUvjf7GjeCRPgEgvMQW8yrH010AtSBSTlNN2bKifSr6CtoFFtPUvpW1giWAZlYH5TLaH6Op7gD3b+/nPN+3HN//5cA6e2UZJfYMC37jjGQXwGk4ya3KrEUIgRDqcI5BQBAP1cfKdPpbVeqIu12rEZiJeoHuTvfcdfQjT0xUUaYYrpnChDoZO+9mt3K71ssgdeUj4h72mcfB23RipyIk9lTWvseVmhW5j5qxe5ybhRffuA1PTEicfuCUfPP4FdFfqamuEtm5+c2eNb5x/D67URdA3B72QgPUuFoQjZn8dDB01aDcxyL7bV7jo9BO4+vRXDcNpx3PVaa/mqjPewLVnvp6rz3gLv/7E8fzTYbPZpdspWCswl2LmMLO1sO5Yo/zYutXxqfmqeYtPEwJuQrCOQbrLzISTDppN6muaSYE8mcwvr19MtdRJKgNol8s86YjtKSeeShTWmL7PpFiScGUC4IxMQp6UBU564bZ86LhdmVos16wdZI2byirahK4AtWeDkhSgGeqyCvXlC9lpCuywWUXQIehix5mT2WlGmbmTS2y/WSczdX7RUdIypEObodBG3WcazdYq30yPT3I9V1UTagBmRj3v4QPH7svsDsjdGhLnqYd2CpfIAHKOO3hHXjB3OqQlfL2hmSmBP4U0QpC6BRbbxFzHoglG0FhedUNWYWpb4K2HbMkpx+3PdD8ICuDqfqWcax0NrFa6bGQc4dDTEy5TTXwVc6/PvYXwFlJqh5aCRO8SjZlomYp5OXVkaQKqM0sw/aUytPgTtlJR09PIWMRk8TYCsRwhsi2+RmrXZsOv1j5ORMFNBNJRnInigCTpYlZXxusPnU4lrTLkjZDlhDzQFlZw4iFbU9Hs7ZAQXSnDnMMJzGwETVSryNRSEUKBDybXmsgtdyh2QEuLDEfvTOul3pL6QNllTG0r8abDt+WtR+/CpOpCLS7yAJXNsNyrJXhfkEs5MFY5cUgjpHLf2roFKdOpZxAtQQbT0DFdwyI9SZNGlwRMBu0U1LokU53qTXTrKiUjfCgmItYxNrmRBzWkRJ7nKGgRTYC14Uy4sJL0dQAAA25JREFUJLt6o8HwNw0mLI1SMiEDmBmGw8w48ah9mZPIEa/p0YlXQbnRx+sOmc1+OhpNTQKQEeRSvBrzVClLKiT1NXTky0mHVqp5FU8cx6KqSIUHjZmodittRU4+ZltOec2+zBDS0LOaNhugNNSjgxdP5toI3vTm8cuk6IBmrdNyVauRynjKhfoMrmRS6nAyrsdbj5Yijgijz2Ny8T7m6UmKRpqWybS9LYuuNi2J6eAifarux1yKyBF3T9KtRVWuRXj+KprUSRVFYEbJ+MyJL+IrJx/Ml07chbPfdTCnvnJnJmeecqms/k7MBuVPfe21zSQ+8ZZ9+a93vYDT33Mg+2y/mRSP1O2Iy4N2j8oTzEpkBlto3FNevDtffMsL+Pp7d+OLb1e/k1+qfrPwmmFmbt0Bg2Ga2Zhnl5lTOO3dh/Old+/PF96xDx947UGkYWDd9i14clZw1D5b8jnJ5qyT9+HMk4/g6P23o6wdRGIJT3BSLRhzFMV63I9WtzDXQpppB9CV+Obx8GsP34q3HDqV4/ecxtxZM0lcGbNMTDoytbUncGsMp+F8uyntvOWQHXnzAVvwjsN3YtdZ3SRFoV4O79QmeIRQJ5ApXt4CGcKUSoNX7jOVN+w3l5MOmMMJ+89UwFZBE0xtWS854ZLQtUTM7mzX4dR2vFWnjW8/aBuO328njaUx1usx3sdEscQeW8zkpAO35SSNddLBW7DP1t0ybE0IS6D1QzKaJtwA4hoZND9LsuY2RcflNCUtT6KifblLUlziMDHopDxTGfTA2BSfYxtHovZpuYNO4WhL2ignGRXVkSUSFoIEcw6hIjFwEZfakpV1dVBSjFFWNF+xlJK0b64UW2BmawcMUr8jUV0FE6LOpEyatpFlGaXUkSsIdPJqCHsEs2Rt32dekJFKJoxAcIGklNKWBtJyJr5Sea8MIh2iQYUJu9yEYR5BbOawEYiCcxKckZJIiHqDjbQbztZ9Gq4bezfMIqinJSq7tS9NpQiqVAliOYJTyUmQTRihw5q5YTFn3WQ2Uh/fSfjNNnGsJt3D78AYX4r9HwcTPhNCDY1pXAQxj6DqCb3chGIXcpOyTQoYhYTR0nDOBiYzw+xxeLruajlmdMON6WumtwLWS2bD9WbD+XhpXg+9Hm0tgBGVMHYMM8PMiMlsOI/liYD/DwAA//8aGyuYAAAABklEQVQDAAe7W5RMk5HkAAAAAElFTkSuQmCC" alt="VNPT"></div><div>VNPT-NetGuard NOC<small>Giám sát &amp; cảnh báo sự cố mạng</small></div></div>
   <div class="kpis">
-    <div class="kpi" id="k-up"><b>–</b><span>Thiết bị hoạt động</span></div>
-    <div class="kpi" id="k-prob"><b>–</b><span>Sự cố đang mở</span></div>
-    <div class="kpi" id="k-sms"><b>–</b><span>📱 SMS hôm nay</span></div>
-    <div class="kpi" id="k-email"><b>–</b><span>✉️ Email hôm nay</span></div>
-    <div class="kpi" id="k-tg"><b>–</b><span>✈️ Telegram hôm nay</span></div>
-    <div class="kpi" id="k-mttr"><b>–</b><span>MTTR trung bình</span></div>
+    <div class="kpi" id="k-up"><svg class="ic" aria-hidden="true"><use href="#i-server"/></svg><div><b>–</b><span>Thiết bị hoạt động</span></div></div>
+    <div class="kpi" id="k-prob"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><div><b>–</b><span>Sự cố đang mở</span></div></div>
+    <div class="kpi" id="k-sms"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg><div><b>–</b><span>SMS hôm nay</span></div></div>
+    <div class="kpi" id="k-email"><svg class="ic" aria-hidden="true"><use href="#i-mail"/></svg><div><b>–</b><span>Email hôm nay</span></div></div>
+    <div class="kpi" id="k-tg"><svg class="ic" aria-hidden="true"><use href="#i-send"/></svg><div><b>–</b><span>Telegram hôm nay</span></div></div>
+    <div class="kpi" id="k-mttr"><svg class="ic" aria-hidden="true"><use href="#i-timer"/></svg><div><b>–</b><span>MTTR trung bình</span></div></div>
   </div>
   <div class="right">
-    <button class="btn" id="sound" title="Phát âm báo khi có sự cố mới">🔕 Âm báo</button>
-    <span class="live" id="live"><i></i><span>LIVE</span></span>
+    <button class="btn btn-demo" id="demo-btn" hidden title="Tạo một sự cố thật (cắt cổng) để trình diễn"><svg class="ic" aria-hidden="true"><use href="#i-zap"/></svg><span class="full">Tạo sự cố demo</span><span class="short">Demo sự cố</span></button>
+    <button class="btn" id="sound" aria-pressed="false" title="Phát âm báo khi có sự cố mới"></button>
+    <span class="live" id="live" role="status"><i></i><span><b id="live-t">LIVE</b><span id="live-s">đang kết nối…</span></span></span>
     <span id="clock">--:--:--</span>
   </div>
 </header>
 
-<div id="banner"></div>
-<section id="incident"></section>
+<div id="banner" role="alert"></div>
+<section id="incident" aria-live="polite"></section>
 
 <main>
-  <section class="panel span2">
-    <h2>📈 Lưu lượng chiều xuống các tuyến (15 phút)
-      <span class="legend" id="tlegend"></span>
-    </h2>
-    <svg id="traffic" viewBox="0 0 1200 240" preserveAspectRatio="none"></svg>
-  </section>
-
-  <section class="panel span2">
-    <h2>🗺 Bản đồ mạng lưới · VNPT Khánh Hòa <span class="legend"><span>Vị trí giả lập theo địa điểm VNPT Khánh Hòa · bấm vào điểm để xem chi tiết</span><span><i style="background:#16a34a"></i>Tuyến cáp tốt</span><span><i style="background:#f97316"></i>Quá tải</span><span><i style="background:var(--high)"></i>Đứt</span></span></h2>
-    <div id="stations" class="stations"></div>
+  <!-- Hàng 1: bản đồ (trái) + nhật ký gửi cảnh báo (phải) -->
+  <section class="panel">
+    <h2><span class="t"><svg class="ic" aria-hidden="true"><use href="#i-map"/></svg>Bản đồ mạng lưới · VNPT Khánh Hòa</span>
+      <span class="legend"><span><i style="background:#16A34A"></i>Tuyến cáp tốt</span><span><i style="background:var(--minor)"></i>Quá tải</span><span><i class="dash"></i>Đứt (nét đứt)</span><span><b>◆</b> trạm có sự cố</span></span></h2>
+    <div class="maptools"><div id="stations" class="stations"></div><span class="hint">Vị trí giả lập · bấm vào điểm để xem chi tiết</span></div>
     <div id="map"></div>
   </section>
 
+  <section class="panel side">
+    <h2><span class="t"><svg class="ic" aria-hidden="true"><use href="#i-send"/></svg>Nhật ký gửi cảnh báo</span><span id="chcfg" class="legend"></span></h2>
+    <div class="fill"><div class="list" id="alerts"></div></div>
+  </section>
+
+  <section class="panel span2" id="topo-panel">
+    <h2><span class="t"><svg class="ic" aria-hidden="true"><use href="#i-activity"/></svg>Sơ đồ mạng lưới · vị trí sự cố</span>
+      <span class="legend"><span><i style="background:#22C55E"></i>Tuyến tốt</span><span><i class="dash"></i>Tuyến đứt</span><span><i style="background:#F59E0B"></i>Bị ảnh hưởng (mất dịch vụ phía sau)</span><span><b style="color:#EF4444">①</b> điểm cần đến xử lý</span><span>bấm vào thiết bị/tuyến để xem chi tiết</span></span></h2>
+    <div class="topo">
+      <svg id="topo" viewBox="0 0 1200 540" role="img" aria-label="Sơ đồ logic mạng lưới và vị trí sự cố"></svg>
+      <div class="dispatch"><h3><svg class="ic" aria-hidden="true"><use href="#i-wrench"/></svg>Điều phối hiện trường</h3>
+        <p class="hint">Nơi cần đến, cổng cần kiểm tra và việc cần làm cho từng điểm sự cố. Toạ độ chỉ đường là minh hoạ.</p>
+        <div id="dispatch"></div></div>
+    </div>
+  </section>
+
   <section class="panel span2">
-    <h2>⚡ Tốc độ truyền realtime
-      <span class="legend"><span><i style="background:#22c55e"></i>Bình thường</span><span><i style="background:#eab308"></i>Gần ngưỡng</span><span><i style="background:#ef4444"></i>Vượt ngưỡng</span><span>Thang 0–100 Mbps · ngưỡng 50 Mbps</span></span>
+    <h2><span class="t"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg>Lưu lượng chiều xuống các tuyến (15 phút)</span>
+      <span class="legend" id="tlegend" title="Rê chuột vào tên tuyến để làm nổi đường đó"></span>
+    </h2>
+    <svg id="traffic" viewBox="0 0 1200 240" preserveAspectRatio="none" role="img" aria-label="Biểu đồ lưu lượng chiều xuống 15 phút của các tuyến"></svg>
+  </section>
+
+  <section class="panel span2">
+    <h2><span class="t"><svg class="ic" aria-hidden="true"><use href="#i-gauge"/></svg>Tốc độ truyền realtime</span>
+      <span class="legend"><span><i style="background:var(--ok)"></i>Bình thường</span><span><i style="background:var(--warn)"></i>Gần ngưỡng</span><span><i style="background:var(--major)"></i>Vượt ngưỡng</span><span>Thang 0–100 Mbps · ngưỡng 50 Mbps · bấm vào tuyến để xem chi tiết</span></span>
     </h2>
     <div class="speeds" id="speeds"></div>
   </section>
 
   <section class="panel span2">
-    <h2>Thiết bị · CPU · RAM · Interface</h2>
+    <h2><span class="t"><svg class="ic" aria-hidden="true"><use href="#i-server"/></svg>Thiết bị · CPU · RAM · Interface</span>
+      <span class="legend" id="dlegend"><span><i style="background:var(--ok)"></i>Cổng UP</span><span><i style="background:var(--major)"></i>Cổng DOWN</span><span>bấm vào thiết bị để xem chi tiết</span></span></h2>
     <div class="devices" id="devices"></div>
   </section>
 
   <section class="panel">
-    <h2>📨 Nhật ký gửi cảnh báo (SMS · Email · Telegram) <span id="chcfg" class="legend"></span></h2>
-    <div class="list" id="alerts" style="max-height:520px"></div>
+    <h2><span class="t"><svg class="ic" aria-hidden="true"><use href="#i-alertc"/></svg>Sự cố đang diễn ra</span><span id="pcount" class="legend"></span></h2>
+    <div class="list" id="problems"></div>
   </section>
 
   <section class="panel">
-    <h2>🔴 Sự cố đang diễn ra <span id="pcount"></span></h2>
-    <div class="list" id="problems"></div>
+    <h2><span class="t"><svg class="ic" aria-hidden="true"><use href="#i-mail"/></svg>Email nhận cảnh báo</span><span id="rcount" class="legend"></span></h2>
+    <p style="margin:0 0 10px;color:var(--muted-fg);font-size:14px">Mọi người trong danh sách nhận email khi có <b>sự cố</b>, khi có người bấm <b>đang khắc phục</b> và khi sự cố <b>đã được khắc phục</b>.</p>
+    <form id="rform" class="rform">
+      <label class="field">Tên người nhận<input id="rname" placeholder="vd. Nguyễn Văn A – Tổ cáp" maxlength="80" required></label>
+      <label class="field">Email<input id="remail" type="email" placeholder="email@vnpt.vn" maxlength="254" required></label>
+      <button class="act act-add" type="submit"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Thêm email</button>
+    </form>
+    <div class="list" id="rlist"></div>
   </section>
 </main>
-<footer>Dữ liệu từ Zabbix API, tự cập nhật mỗi 5 giây · <a href="http://localhost:8080" target="_blank">Zabbix</a> · <a href="http://localhost:8025" target="_blank">Hộp thư (Mailpit)</a> · <a href="/alerts">Bảng phiếu sự cố</a> · <a href="/docs">API</a></footer>
+<footer>Dữ liệu từ Zabbix API, tự cập nhật mỗi 5 giây · <a id="ln-zbx" target="_blank" rel="noopener">Zabbix</a> · <a id="ln-mail" target="_blank" rel="noopener">Hộp thư (Mailpit)</a> · <a href="/alerts">Bảng phiếu sự cố</a> · <a href="/docs">API</a></footer>
 
-<div id="overlay"><div class="ovbox">
-  <div class="big">⚠ CẢNH BÁO SỰ CỐ <span id="ov-level"></span></div>
+<div id="overlay" role="alertdialog" aria-modal="true" aria-labelledby="ov-host"><div class="ovbox">
+  <div class="big"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>CẢNH BÁO SỰ CỐ <span id="ov-level"></span></div>
   <div class="host" id="ov-host"></div>
   <div class="pname" id="ov-name"></div>
   <div class="sent" id="ov-sent"></div>
   <div class="btns">
-    <button id="ov-ack" style="background:#dc2626;color:#fff">✔ Xác nhận xử lý (ACK)</button>
-    <button id="ov-close" style="background:#334155;color:#fff">Đóng</button>
+    <button id="ov-ack" class="act act-ack"><svg class="ic" aria-hidden="true"><use href="#i-wrench"/></svg>Đang khắc phục sự cố</button>
+    <button id="ov-close" class="btn">Đóng</button>
   </div>
 </div></div>
 
+<dialog id="dlg" aria-labelledby="dlg-title">
+  <form id="dlg-form" method="dialog">
+    <h3 id="dlg-title"></h3>
+    <p id="dlg-desc"></p>
+    <label class="field">Tên người xử lý<input id="dlg-name" maxlength="80" autocomplete="name" required></label>
+    <label class="field"><span>Ghi chú <small>(không bắt buộc)</small></span><textarea id="dlg-note" maxlength="500" rows="3"></textarea></label>
+    <div class="dlg-btns"><button type="button" class="btn" id="dlg-cancel">Huỷ</button><button type="submit" id="dlg-ok"></button></div>
+  </form>
+</dialog>
+<dialog id="demo-dlg" aria-labelledby="demo-title">
+  <form id="demo-form" method="dialog">
+    <h3 id="demo-title">Tạo sự cố demo</h3>
+    <p>Cắt thật một cổng trên thiết bị mô phỏng rồi yêu cầu Zabbix kiểm tra ngay. Sự cố đi đúng luồng
+      Zabbix → webhook → gateway → SMS/Email, xuất hiện sau vài giây. Bấm <b>Đã khắc phục</b> trên sự cố để nối lại cổng.</p>
+    <label class="field">Tuyến bị cắt<select id="demo-link"></select></label>
+    <div class="dlg-btns"><button type="button" class="btn grow" id="demo-restore"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg>Khôi phục tất cả</button>
+      <button type="button" class="btn" id="demo-cancel">Huỷ</button>
+      <button type="submit" class="act act-ack" id="demo-go"><svg class="ic" aria-hidden="true"><use href="#i-zap"/></svg>Gây sự cố</button></div>
+  </form>
+</dialog>
+<dialog id="detail" aria-labelledby="det-title">
+  <div class="dh"><div><h3 id="det-title"></h3><div class="role" id="det-sub"></div></div>
+    <div style="display:flex;gap:8px;align-items:center"><span id="det-badge" class="badge"></span>
+    <button class="btn" id="det-close" aria-label="Đóng cửa sổ chi tiết"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div></div>
+  <div class="db" id="det-body"></div>
+</dialog>
+<div id="toasts" role="status" aria-live="polite"></div>
+
 <script>
 const SEV = {
-  0:{name:"BÌNH THƯỜNG",color:"var(--ok)",hex:"#22c55e"},
-  1:{name:"THÔNG TIN",color:"var(--info)",hex:"#38bdf8"},
-  2:{name:"WARNING",color:"var(--warn)",hex:"#eab308"},
-  3:{name:"MINOR",color:"var(--avg)",hex:"#f97316"},
-  4:{name:"MAJOR",color:"var(--high)",hex:"#ef4444"},
-  5:{name:"CRITICAL",color:"var(--dis)",hex:"#dc2626"},
+  0:{name:"BÌNH THƯỜNG",hex:"#22C55E"},
+  1:{name:"THÔNG TIN",hex:"#38BDF8"},
+  2:{name:"WARNING",hex:"#EAB308"},
+  3:{name:"MINOR",hex:"#F97316"},
+  4:{name:"MAJOR",hex:"#EF4444"},
+  5:{name:"CRITICAL",hex:"#DC2626"},
 };
 const LEVEL_SEV = {CRITICAL:5, MAJOR:4, MINOR:3, WARNING:2, INFO:1};
-const CH = {sms:"📱 SMS", email:"✉️ Email", telegram:"✈️ Telegram", "telegram-storm":"🌩 Storm"};
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ic = n => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const CH = {sms:ic("phone")+"SMS", email:ic("mail")+"Email", telegram:ic("send")+"Telegram", "telegram-storm":ic("storm")+"Storm"};
 
 function bps(v){ v=+v||0; const u=["bps","Kbps","Mbps","Gbps"]; let i=0; while(v>=1000&&i<3){v/=1000;i++} return (i?v.toFixed(1):Math.round(v))+" "+u[i]; }
 function dur(s){ s=Math.max(0,Math.floor(s)); const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),x=s%60;
@@ -263,68 +490,89 @@ function dur(s){ s=Math.max(0,Math.floor(s)); const d=Math.floor(s/86400),h=Math
 function hhmm(ts){ return new Date(ts*1000).toLocaleTimeString("vi-VN",{hour12:false}); }
 function sevOfHost(h){ return h.status==="down" ? 5 : h.severity; }
 
-setInterval(()=>{$("#clock").textContent=new Date().toLocaleTimeString("vi-VN",{hour12:false})},1000);
+// Link ngoài theo đúng tên máy đang mở dashboard (không cứng "localhost")
+$("#ln-zbx").href=`${location.protocol}//${location.hostname}:8080`;
+$("#ln-mail").href=`${location.protocol}//${location.hostname}:8025`;
+
+// ── Trạng thái kết nối: chỉ ghi LIVE khi dữ liệu thật sự mới ──
+const STALE_S=15;
+let lastOk=0, connErr=null;
+function drawLive(){
+  const age=(Date.now()-lastOk)/1000;
+  let cls="live", t="LIVE";
+  if(connErr){ cls+=" err"; t=connErr; } else if(lastOk&&age>STALE_S){ cls+=" stale"; t="DỮ LIỆU CŨ"; }
+  $("#live").className=cls; $("#live-t").textContent=t;
+  $("#live-s").textContent=lastOk?`cập nhật ${new Date(lastOk).toLocaleTimeString("vi-VN",{hour12:false})}`:"đang kết nối…";
+}
+setInterval(()=>{ $("#clock").textContent=new Date().toLocaleTimeString("vi-VN",{hour12:false}); drawLive(); },1000);
 
 // ── Âm báo ─────────────────────────────
 let soundOn=false, actx=null;
-$("#sound").onclick=()=>{ soundOn=!soundOn; $("#sound").classList.toggle("on",soundOn);
-  $("#sound").textContent=soundOn?"🔔 Âm báo":"🔕 Âm báo"; if(soundOn){actx=actx||new AudioContext(); beep(880,.15);} };
+function drawSound(){ const b=$("#sound"); b.classList.toggle("on",soundOn); b.setAttribute("aria-pressed",soundOn);
+  b.innerHTML=ic(soundOn?"bell":"bell-off")+"Âm báo"; }
+$("#sound").onclick=()=>{ soundOn=!soundOn; drawSound(); if(soundOn){actx=actx||new AudioContext(); beep(880,.15);} };
+drawSound();
 function beep(f=660,d=.25,times=1){ if(!soundOn||!actx) return;
   for(let i=0;i<times;i++){ const o=actx.createOscillator(),g=actx.createGain(); o.frequency.value=f; o.type="square";
     g.gain.value=.08; o.connect(g); g.connect(actx.destination); const t=actx.currentTime+i*(d+.12); o.start(t); o.stop(t+d);} }
 
-// ── Topology (sơ đồ logic, tự dàn theo lớp) ──
+// ── Thông báo nhỏ (thay alert()) ───────
+function toast(msg,kind="err"){
+  const t=document.createElement("div"); t.className="toast "+kind;
+  t.innerHTML=ic(kind==="err"?"alertc":"checkc")+`<span>${esc(msg)}</span>`;
+  $("#toasts").append(t); setTimeout(()=>t.remove(),6000);
+}
+
+// ── Bản đồ địa lý (Leaflet + nền Esri) ──
 const ICON = {router:"⛁", switch:"⇄", olt:"◉", access:"▤", bts:"Ψ"};
 const LAYER_NAME = {core:"Core", agg:"Aggregation", access:"Access (truy nhập)"};
-
-// ── Bản đồ địa lý (Leaflet + OpenStreetMap) ──
 let map=null; const MK={}, PL={}, FL={};
 function onuTxt(h){ return h.onu_total ? `ONU ${h.status==="down"?"?":h.onu_online??"–"}/${h.onu_total}` : ""; }
 function pinIcon(h){
-  const sv=sevOfHost(h), c=SEV[sv].hex, size=h.layer==="core"?26:h.layer==="agg"?22:18;
+  const sv=sevOfHost(h), c=SEV[sv].hex, size=h.layer==="core"?26:h.layer==="agg"?22:18, alarm=h.status==="down"||sv>=4;
   return L.divIcon({className:"", iconSize:null, iconAnchor:[size/2+3,size/2+3], html:
-    `<div class="pin ${h.status==="down"||sv>=4?"alarm":""} ${h.label_side==="left"?"left":""} ${h.layer==="access"&&!sv&&h.status!=="down"?"minor":""}" style="--c:${c};--s:${size}px"><span class="pdot">${ICON[h.icon]||""}</span>
+    `<div class="pin ${alarm?"alarm":""} ${h.label_side==="left"?"left":""} ${h.layer==="access"&&!sv&&h.status!=="down"?"minor":""}" style="--c:${c};--s:${size}px"><span class="pdot"><span>${alarm?"!":ICON[h.icon]||""}</span></span>
       <span class="plabel"><b>${esc(h.host)}</b><small>${esc(h.site)}${onuTxt(h)?" · "+onuTxt(h):""}</small></span></div>`});
 }
 function popupHtml(h){
   const sv=sevOfHost(h), c=SEV[sv].hex, st=h.status==="down"?"MẤT KẾT NỐI":sv?SEV[sv].name:"HOẠT ĐỘNG";
   return `<div class="pop"><div class="pt">${esc(h.host)} <span style="color:${c}">● ${st}</span></div>
-    <div>${esc(h.role)} · lớp ${LAYER_NAME[h.layer]||h.layer} · khu vực ${esc(h.area||"")}</div><div>📍 <b>${esc(h.site)}</b><br>${esc(h.address)}</div>
-    <div>IP quản lý: <b>${esc(h.ip)}</b> · Ping: <b>${h.status==="down"?"timeout":h.rtt_ms+" ms"}</b></div>
-    <div>CPU: <b>${h.cpu??"–"}%</b> · RAM: <b>${h.mem??"–"}%</b></div>
+    <div>${esc(h.role)} · lớp ${LAYER_NAME[h.layer]||h.layer} · khu vực ${esc(h.area||"")}</div><div>${ic("pin")} <b>${esc(h.site)}</b><br>${esc(h.address)}</div>
+    <div>IP quản lý: <b class="num">${esc(h.ip)}</b> · Ping: <b class="num">${h.status==="down"?"timeout":h.rtt_ms+" ms"}</b></div>
+    <div>CPU: <b class="num">${h.cpu??"–"}%</b> · RAM: <b class="num">${h.mem??"–"}%</b></div>
     ${h.onu_total?`<div>Lớp GPON (OLT → splitter → ONT): <b>${onuTxt(h)}</b> thuê bao online</div>`:""}
-    <div style="color:#8a97b3;font-size:11px">Toạ độ: ${h.lat}, ${h.lon} (minh hoạ)</div></div>`;
+    <div style="color:var(--muted-fg);font-size:12px">Toạ độ: ${h.lat}, ${h.lon} (minh hoạ)</div>
+    <div><button class="lnk" data-host="${esc(h.host)}">Xem chi tiết thiết bị →</button></div></div>`;
 }
 function drawMap(d){
-  if(typeof L==="undefined"){ $("#map").innerHTML=`<div class="empty">Không tải được bản đồ (cần Internet để lấy nền bản đồ OpenStreetMap)</div>`; return; }
+  if(typeof L==="undefined"){ $("#map").innerHTML=`<div class="empty">Không tải được bản đồ (cần Internet để tải thư viện và nền bản đồ)</div>`; return; }
   const H=Object.fromEntries(d.hosts.map(h=>[h.host,h]));
   if(!map){
     map=L.map("map",{scrollWheelZoom:false,zoomSnap:0.25}).setView(d.region.center||[12.28,109.12], d.region.zoom||10);
-    // Nền tối Esri (không cần API key) + lớp tên địa danh
     const ESRI="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/";
     L.tileLayer(ESRI+"World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
       {maxZoom:16,attribution:"Tiles &copy; Esri — Esri, HERE, Garmin, &copy; OpenStreetMap contributors"}).addTo(map);
     L.tileLayer(ESRI+"World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}",{maxZoom:16,pane:"overlayPane",opacity:.9}).addTo(map);
     for(const l of d.links){ const a=H[l.a], b=H[l.b], ll=[[a.lat,a.lon],[b.lat,b.lon]];
-      PL[l.id]=L.polyline(ll,{weight:6,opacity:.9}).addTo(map)
-        .bindTooltip("",{sticky:true,direction:"top",className:"ltip"});
+      PL[l.id]=L.polyline(ll,{weight:6,opacity:.9}).addTo(map).bindTooltip("",{sticky:true,direction:"top",className:"ltip"});
       FL[l.id]=L.polyline(ll,{weight:3,className:"flowline",interactive:false}).addTo(map); }
-    for(const h of d.hosts){ MK[h.host]=L.marker([h.lat,h.lon],{icon:pinIcon(h),riseOnHover:true}).addTo(map).bindPopup(""); }
+    for(const h of d.hosts){ MK[h.host]=L.marker([h.lat,h.lon],{icon:pinIcon(h),riseOnHover:true,title:h.host}).addTo(map).bindPopup(""); }
     map.fitBounds(L.latLngBounds(d.hosts.map(h=>[h.lat,h.lon])),{padding:[50,50]});
     const all=map.getBounds();
     const zcls=()=>$("#map").classList.toggle("far",map.getZoom()<11.5);
     map.on("zoomend",zcls); zcls();
     const bar=$("#stations");
-    bar.innerHTML=`<button class="btn on" data-i="-1">Toàn vùng</button>`+(d.region.stations||[]).map((st,i)=>`<button class="btn" data-i="${i}">${esc(st.name)}</button>`).join("");
-    bar.querySelectorAll("button").forEach(b=>b.onclick=()=>{ bar.querySelectorAll("button").forEach(x=>x.classList.remove("on")); b.classList.add("on");
+    bar.innerHTML=`<button class="btn on" data-i="-1" aria-pressed="true">Toàn vùng</button>`+(d.region.stations||[]).map((st,i)=>`<button class="btn" data-i="${i}" aria-pressed="false">${esc(st.name)}</button>`).join("");
+    bar.querySelectorAll("button").forEach(b=>b.onclick=()=>{ bar.querySelectorAll("button").forEach(x=>{x.classList.remove("on");x.setAttribute("aria-pressed","false")});
+      b.classList.add("on"); b.setAttribute("aria-pressed","true");
       const i=+b.dataset.i; if(i<0) map.flyToBounds(all,{duration:.8}); else { const st=d.region.stations[i]; map.flyTo(st.center,st.zoom,{duration:.8}); } });
   }
   for(const l of d.links){
     const down=l.status==="down", over=!down&&(l.a_to_b>=l.threshold||l.b_to_a>=l.threshold);
-    PL[l.id].setStyle({color:down?"#ef4444":over?"#f97316":"#16a34a",dashArray:down?"10 10":null});
-    FL[l.id].setStyle({color:"#7dd3fc",opacity:down?0:.9});
-    const tip=down?`<b style="color:#f87171">✖ ĐỨT TUYẾN · ${esc(l.name)}</b>`
-      :`<b>${esc(l.name)}</b>${over?' <b style="color:#fb923c">▲ QUÁ TẢI</b>':""}<br>↓ ${bps(l.a_to_b)} · ↑ ${bps(l.b_to_a)}`;
+    PL[l.id].setStyle({color:down?"#EF4444":over?"#F97316":"#16A34A",dashArray:down?"10 10":null});
+    FL[l.id].setStyle({color:"#7DD3FC",opacity:down?0:.9});
+    const tip=down?`<b style="color:#F87171">✖ ĐỨT TUYẾN · ${esc(l.name)}</b>`
+      :`<b>${esc(l.name)}</b>${over?' <b style="color:#FB923C">▲ QUÁ TẢI</b>':""}<br>↓ ${bps(l.a_to_b)} · ↑ ${bps(l.b_to_a)}`;
     // tuyến có sự cố: nhãn luôn hiện; tuyến bình thường: rê chuột để xem
     const wantPerm=down||over, tt=PL[l.id].getTooltip();
     if(tt.options.permanent!==wantPerm){ PL[l.id].unbindTooltip().bindTooltip(tip,
@@ -334,107 +582,142 @@ function drawMap(d){
   for(const h of d.hosts){ MK[h.host].setIcon(pinIcon(h)); MK[h.host].setPopupContent(popupHtml(h)); }
 }
 
-// ── Device cards ───────────────────────
+// ── Thẻ thiết bị ───────────────────────
 function gauge(v,label,warn,crit){
-  const r=36,c=2*Math.PI*r,p=v==null?0:Math.min(100,Math.max(0,v));
-  const col=v==null?"#475569":p>=crit?"#ef4444":p>=warn?"#f59e0b":"#22c55e";
-  return `<div class="gauge"><svg width="86" height="86"><circle cx="43" cy="43" r="${r}" stroke="#1f2b47" stroke-width="9" fill="none"/>
-    <circle cx="43" cy="43" r="${r}" stroke="${col}" stroke-width="9" fill="none" stroke-linecap="round" stroke-dasharray="${c*p/100} ${c}"/></svg>
+  const r=35,c=2*Math.PI*r,p=v==null?0:Math.min(100,Math.max(0,v));
+  const col=v==null?"#475569":p>=crit?"#EF4444":p>=warn?"#F59E0B":"#22C55E";
+  return `<div class="gauge" role="img" aria-label="${label} ${v==null?"không rõ":p.toFixed(0)+"%"}"><svg width="84" height="84" aria-hidden="true"><circle cx="42" cy="42" r="${r}" stroke="#2A3550" stroke-width="9" fill="none"/>
+    <circle cx="42" cy="42" r="${r}" stroke="${col}" stroke-width="9" fill="none" stroke-linecap="round" stroke-dasharray="${c*p/100} ${c}"/></svg>
     <div class="v"><div>${v==null?"–":p.toFixed(0)+"%"}<small>${label}</small></div></div></div>`;
 }
 function spark(pts,color){
   if(!pts||pts.length<2) return `<svg class="spark"></svg>`;
   const W=300,H=36,t0=pts[0][0],t1=pts[pts.length-1][0]||t0+1;
   const d=pts.map(([t,v],i)=>`${i?"L":"M"}${((t-t0)/(t1-t0||1)*W).toFixed(1)} ${(H-2-Math.min(100,v)/100*(H-4)).toFixed(1)}`).join(" ");
-  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path d="${d} L${W} ${H} L0 ${H}Z" fill="${color}" opacity=".12"/><path d="${d}" stroke="${color}" stroke-width="1.6" fill="none"/></svg>`;
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path d="${d} L${W} ${H} L0 ${H}Z" fill="${color}" opacity=".12"/><path d="${d}" stroke="${color}" stroke-width="1.6" fill="none"/></svg>`;
 }
+// "uplink → core-nt01 (Core Router (IP/MPLS), Trụ sở …)" → "uplink → core-nt01"; bản đầy đủ để trong tooltip
+const shortPeer = s => { const i=s.indexOf(" ("); return i>0?s.slice(0,i):s; };
+function hostState(h){ const sv=sevOfHost(h), dn=h.status==="down";
+  return {sv, dn, c:SEV[sv].hex, st:dn?"MẤT KẾT NỐI":sv?SEV[sv].name:"HOẠT ĐỘNG"}; }
+const portCol=(i,dn)=>dn?"#64748B":i.status===1?"#22C55E":i.status===2?"#EF4444":"#64748B";
+const pctTxt=(v,w,cr,dn)=>v==null||dn?"<b>–</b>":`<b style="color:${v>=cr?"#EF4444":v>=w?"#F59E0B":"var(--fg)"}">${Math.round(v)}%</b>`;
+// Thẻ gọn: tên, trạng thái, CPU/RAM/Ping, chấm màu từng cổng. Bấm để mở cửa sổ chi tiết.
 function drawDevices(d){
   $("#devices").innerHTML = d.hosts.map(h=>{
-    const sv=sevOfHost(h), c=SEV[sv].hex, st=h.status==="down"?"MẤT KẾT NỐI":sv?SEV[sv].name:"HOẠT ĐỘNG";
-    const dn=h.status==="down";
-    const ifs=Object.entries(h.interfaces||{}).map(([n,i])=>{
-      const up=!dn&&i.status===1, col=dn?"#64748b":up?"#22c55e":i.status===2?"#ef4444":"#64748b";
-      return `<tr><td><span class="dot" style="background:${col}"></span>${n}${i.peer?`<div style="color:var(--muted);font-size:11px;line-height:1.3">${esc(i.peer)}</div>`:""}</td>
-        <td style="color:${col}">${dn?"không rõ":up?"UP":i.status===2?"DOWN":"?"}</td><td>${dn?"–":"↓ "+bps(i.in)}</td><td>${dn?"–":"↑ "+bps(i.out)}</td></tr>`}).join("");
-    return `<div class="dev" style="border-color:${sv?c:"var(--line)"}">
-      <header><div><h3>${esc(h.host)}</h3><div class="role">${esc(h.site)} · ${esc(h.role)}</div></div>
-      <span class="badge" style="background:${c}22;color:${c};border:1px solid ${c}">● ${st}</span></header>
-      <div class="gauges">${gauge(h.status==="down"?null:h.cpu,"CPU",60,80)}${gauge(h.status==="down"?null:h.mem,"RAM",70,85)}
-        <div class="meta"><div>IP: <b>${esc(h.ip)}</b></div><div>Ping: <b>${h.status==="down"?"timeout":h.rtt_ms+" ms"}</b> · Loss: <b>${h.loss??"–"}%</b></div>
-        <div>Uptime: <b>${h.uptime?dur(h.uptime):"–"}</b></div>${h.onu_total?`<div>ONU online: <b style="color:${dn?"#64748b":h.onu_online<h.onu_total*0.8?"#ef4444":"#22c55e"}">${onuTxt(h)}</b></div>`:""}<div>SNMP: <b style="color:${dn?"#64748b":h.snmp==="1"?"#22c55e":"#ef4444"}">${dn?"không phản hồi":h.snmp==="1"?"OK":"Lỗi"}</b></div></div></div>
-      ${spark(h.series?.cpu,"#60a5fa")}<div class="role" style="margin:-2px 0 6px">CPU 15 phút gần nhất</div>
-      <table><tr><th>Cổng · nối tới</th><th>Trạng thái</th><th>Vào</th><th>Ra</th></tr>${ifs||'<tr><td colspan="4" class="role">Đang phát hiện interface…</td></tr>'}</table>
-    </div>`;}).join("");
+    const {dn,c,st}=hostState(h);
+    const ifs=Object.entries(h.interfaces||{}).filter(([n])=>n!=="eth0");   // eth0 = cổng quản lý
+    const upN=dn?0:ifs.filter(([,i])=>i.status===1).length;
+    const dots=ifs.map(([n,i])=>`<i style="background:${portCol(i,dn)}" title="${esc(n)}: ${dn?"không rõ":i.status===1?"UP":"DOWN"}"></i>`).join("");
+    return `<button class="tile dv" data-host="${esc(h.host)}" style="border-left-color:${c}${h.status==="down"||h.severity?`;border-color:${c}`:""}" aria-label="${esc(h.host)}, ${st}. Mở chi tiết">
+      <div class="th"><span class="nm">${esc(h.host)}</span><span class="st" style="color:${c}">● ${st}</span></div>
+      <div class="sub" title="${esc(h.site)} · ${esc(h.role)}">${esc(h.site)}</div>
+      <div class="mt"><span>CPU ${pctTxt(h.cpu,60,80,dn)}</span><span>RAM ${pctTxt(h.mem,70,85,dn)}</span><span>Ping <b>${dn?"timeout":h.rtt_ms+" ms"}</b></span></div>
+      <div class="ports">${dots}<span>${ifs.length?`${upN}/${ifs.length} cổng UP`:"đang phát hiện cổng…"}</span>${h.onu_total?`<span>· ${onuTxt(h)}</span>`:""}</div></button>`;}).join("");
+}
+function deviceDetail(d,h){
+  const {dn,c,st}=hostState(h);
+  const ifs=Object.entries(h.interfaces||{}).map(([n,i])=>{ const col=portCol(i,dn), up=!dn&&i.status===1;
+    return `<tr><td><span class="dot" style="background:${col}"></span><span class="num">${esc(n)}</span></td><td class="peer" style="font-size:13px">${esc(i.peer||"–")}</td>
+      <td style="color:${col};font-weight:600">${dn?"không rõ":up?"UP":i.status===2?"DOWN":"?"}</td><td class="n">${dn?"–":"↓ "+bps(i.in)}</td><td class="n">${dn?"–":"↑ "+bps(i.out)}</td></tr>`;}).join("");
+  const probs=d.problems.filter(p=>p.host===h.host);
+  const links=d.links.filter(l=>l.a===h.host||l.b===h.host);
+  return { title:h.host, sub:`${h.role} · ${h.site}`, badge:[st,c], body:`
+    <div class="gauges">${gauge(dn?null:h.cpu,"CPU",60,80)}${gauge(dn?null:h.mem,"RAM",70,85)}
+      <div class="meta"><div>IP quản lý: <b class="num">${esc(h.ip)}</b> · SNMP: <b style="color:${dn?"#64748B":h.snmp==="1"?"#22C55E":"#EF4444"}">${dn?"không phản hồi":h.snmp==="1"?"OK":"Lỗi"}</b></div>
+        <div>Ping: <b class="num">${dn?"timeout":h.rtt_ms+" ms"}</b> · Mất gói: <b class="num">${h.loss??"–"}%</b></div>
+        <div>Uptime: <b>${h.uptime?dur(h.uptime):"–"}</b></div>${h.onu_total?`<div>Thuê bao GPON: <b class="num">${onuTxt(h)}</b> online</div>`:""}
+        <div>Lớp mạng: <b>${LAYER_NAME[h.layer]||esc(h.layer)}</b> · Khu vực: <b>${esc(h.area||"–")}</b></div>
+        <div>${ic("pin")} ${esc(h.address||"")}</div></div></div>
+    ${probs.length?`<h4>Sự cố đang mở</h4>${probs.map(p=>`<div class="prob" style="border-color:${SEV[p.severity].hex};margin-bottom:6px"><span class="badge" style="background:${SEV[p.severity].hex}22;color:${SEV[p.severity].hex}">${SEV[p.severity].name}</span><span class="t">${esc(p.name)}</span><span class="s">Bắt đầu ${hhmm(p.since)} · đã kéo dài ${dur(d.time-p.since)}</span></div>`).join("")}`:""}
+    <h4>CPU · RAM 15 phút gần nhất <span style="text-transform:none;font-weight:400;color:var(--muted-fg)">(thang 0–100%)</span></h4>${spark(h.series?.cpu,"#60A5FA")}${spark(h.series?.mem,"#A78BFA")}
+    <div class="legend" style="margin-top:4px"><span><i style="background:#60A5FA"></i>CPU</span><span><i style="background:#A78BFA"></i>RAM</span></div>
+    <h4>Cổng · nối tới</h4>
+    <table><tr><th>Cổng</th><th>Nối tới</th><th>Trạng thái</th><th>Vào</th><th>Ra</th></tr>${ifs||'<tr><td colspan="5" class="role">Đang phát hiện interface…</td></tr>'}</table>
+    ${links.length?`<h4>Tuyến kết nối</h4><div class="chips">${links.map(l=>`<button class="lnk" data-link="${l.id}">${esc(l.name)}</button>`).join(" · ")}</div>`:""}` };
 }
 
-// ── Traffic chart ──────────────────────
-const TCOL=["#38bdf8","#a78bfa","#34d399","#fbbf24","#f472b6","#fb923c","#2dd4bf","#e879f9","#facc15","#f87171"];
+// ── Biểu đồ lưu lượng ──────────────────
+const TCOL=["#38BDF8","#A78BFA","#34D399","#FBBF24","#F472B6","#FB923C","#2DD4BF","#E879F9","#FACC15","#F87171"];
 const THRESH=50e6;
+let tHover=-1;
+function applyTrafficHover(){
+  const svg=$("#traffic"); svg.classList.toggle("hl",tHover>=0);
+  svg.querySelectorAll(".tl").forEach(p=>p.classList.toggle("on",+p.dataset.i===tHover));
+}
 function drawTraffic(d){
-  const series=[];
-  d.links.forEach(l=>series.push({name:l.name,pts:l.series.a_to_b}));
+  const series=d.links.map(l=>({name:l.name,pts:l.series.a_to_b}));
   const W=1200,H=240,L=70,R=10,T=12,B=26, now=d.time, t0=now-900;
   let max=Math.max(THRESH*1.15, ...series.flatMap(s=>s.pts.map(p=>p[1])));
   const x=t=>L+(t-t0)/900*(W-L-R), y=v=>T+(1-v/max)*(H-T-B);
   let s="";
   for(let i=0;i<=4;i++){ const v=max*i/4; s+=`<line class="grid" x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}"/><text class="axis" x="${L-6}" y="${y(v)+4}" text-anchor="end">${bps(v)}</text>`; }
   for(let m=0;m<=15;m+=5){ const t=now-900+m*60; s+=`<text class="axis" x="${x(t)}" y="${H-8}" text-anchor="${m===15?"end":m===0?"start":"middle"}">${m===15?"bây giờ":"-"+(15-m)+" phút"}</text>`; }
-  s+=`<line x1="${L}" x2="${W-R}" y1="${y(THRESH)}" y2="${y(THRESH)}" stroke="#ef4444" stroke-dasharray="6 5" stroke-width="1.5"/>
-      <text x="${W-R-4}" y="${y(THRESH)-6}" text-anchor="end" fill="#f87171" font-size="11">Ngưỡng cảnh báo ${bps(THRESH)}</text>`;
+  s+=`<line x1="${L}" x2="${W-R}" y1="${y(THRESH)}" y2="${y(THRESH)}" stroke="#EF4444" stroke-dasharray="6 5" stroke-width="1.5"/>
+      <text x="${W-R-4}" y="${y(THRESH)-6}" text-anchor="end" fill="#F87171" font-size="12">Ngưỡng cảnh báo ${bps(THRESH)}</text>`;
   series.forEach((se,i)=>{ const pts=se.pts.filter(p=>p[0]>=t0); if(pts.length<2) return;
-    s+=`<path d="${pts.map((p,j)=>`${j?"L":"M"}${x(p[0]).toFixed(1)} ${y(p[1]).toFixed(1)}`).join(" ")}" stroke="${TCOL[i]}" stroke-width="2" fill="none"/>`; });
+    s+=`<path class="tl" data-i="${i}" d="${pts.map((p,j)=>`${j?"L":"M"}${x(p[0]).toFixed(1)} ${y(p[1]).toFixed(1)}`).join(" ")}" stroke="${TCOL[i]}" stroke-width="2" fill="none"/>`; });
   $("#traffic").innerHTML=s;
-  $("#tlegend").innerHTML=series.map((se,i)=>`<span><i style="background:${TCOL[i]}"></i>${esc(se.name)}</span>`).join("");
+  const lg=$("#tlegend");
+  if(lg.childElementCount!==series.length){
+    lg.innerHTML=series.map((se,i)=>`<span data-i="${i}"><i style="background:${TCOL[i]}"></i>${esc(se.name)}</span>`).join("");
+    lg.querySelectorAll("span").forEach(sp=>{ sp.onmouseenter=()=>{tHover=+sp.dataset.i;applyTrafficHover();}; sp.onmouseleave=()=>{tHover=-1;applyTrafficHover();}; });
+  }
+  applyTrafficHover();
 }
 
-// ── Problems & alerts ──────────────────
+// ── Sự cố & nhật ký ────────────────────
 function drawProblems(d){
   $("#pcount").textContent=d.problems.length?`${d.problems.length} sự cố`:"";
   $("#problems").innerHTML = d.problems.length ? d.problems.map(p=>{ const c=SEV[p.severity].hex;
     return `<div class="prob" style="border-color:${c}"><span class="badge" style="background:${c}22;color:${c}">${SEV[p.severity].name}</span>
       <span class="t">${esc(p.host)}: ${esc(p.name)}</span>
       ${p.detail?.label?`<span class="s">Cổng ${esc(p.detail.port)} ${esc(p.detail.label)}</span>`:""}
-      ${p.detail?.impact?`<span class="s" style="color:#fca5a5">Ảnh hưởng: ${esc(p.detail.impact)}</span>`:""}
-      <span class="s">Bắt đầu ${hhmm(p.since)} · đã kéo dài ${dur(d.time-p.since)} · ${p.acked?"✔ đã xác nhận":"⏳ chưa xác nhận (ACK)"}</span></div>`}).join("")
-    : `<div class="empty ok">✔ Không có sự cố nào<br><span style="color:var(--muted);font-size:12px">Toàn bộ thiết bị và đường truyền hoạt động bình thường</span></div>`;
+      ${p.detail?.impact?`<span class="s" style="color:#FCA5A5">Ảnh hưởng: ${esc(p.detail.impact)}</span>`:""}
+      <span class="s">Bắt đầu ${hhmm(p.since)} · đã kéo dài ${dur(d.time-p.since)} · ${p.acked?ic("wrench")+"đang khắc phục"+(p.ack_by?" · "+esc(p.ack_by):""):ic("timer")+"chưa có người nhận xử lý"}</span></div>`}).join("")
+    : `<div class="empty ok">${ic("checkc")} Không có sự cố nào<br><span style="color:var(--muted-fg);font-size:13px">Toàn bộ thiết bị và đường truyền hoạt động bình thường</span></div>`;
 }
 function drawAlerts(d){
   const cfg=d.channels_config;
-  $("#chcfg").innerHTML=`<span>SMS: <b>${cfg.sms==="mock"?"giả lập":cfg.sms}</b></span><span>Email: <b>${esc(cfg.email)}</b></span><span>Telegram: <b>${cfg.telegram==="on"?"bật":"chưa cấu hình"}</b></span>`;
+  $("#chcfg").innerHTML=`<span>SMS: <b>${cfg.sms==="mock"?"giả lập":esc(cfg.sms)}</b></span><span>Email: <b>${esc(cfg.email)}</b></span><span>Telegram: <b>${cfg.telegram==="on"?"bật":"chưa cấu hình"}</b></span>`;
   $("#alerts").innerHTML = d.alerts.length ? d.alerts.map(a=>{
     const sv=a.status==="RESOLVED"?0:(LEVEL_SEV[a.level]??1), c=SEV[sv].hex;
-    const st=a.status==="RESOLVED"?"✅ ĐÃ KHẮC PHỤC":a.is_escalation?"⏫ LEO THANG":"🔴 SỰ CỐ";
-    const chips=a.deliveries.map(x=>`<span class="chip ${x.status}" title="${esc(x.detail)}">${CH[x.channel]||x.channel} ${x.status==="ok"?"✓ đã gửi":x.status==="failed"?"✗ lỗi":"– bỏ qua"}${x.status==="ok"?` · ${(x.latency_ms/1000).toFixed(2)}s`:""}</span>`).join("");
-    return `<div class="alert" style="border-left:4px solid ${c}"><div class="top"><span class="badge" style="background:${c}22;color:${c}">${a.level}</span>
-      <b>${st}</b><span class="when">${new Date(a.received_at*1000).toLocaleString("vi-VN",{hour12:false})}</span></div>
-      <div class="what"><b>${esc(a.host)}</b> — ${esc(a.trigger)}${a.ticket_id?` <span style="color:var(--muted)">· Ticket #${a.ticket_id}</span>`:""}</div>
+    const st=a.status==="RESOLVED"?ic("checkc")+"ĐÃ KHẮC PHỤC":a.is_escalation?ic("up")+"LEO THANG":ic("alert")+"SỰ CỐ";
+    const chips=a.deliveries.map(x=>`<span class="chip ${x.status}" title="${esc(x.detail)}">${CH[x.channel]||esc(x.channel)} · ${x.status==="ok"?"đã gửi":x.status==="failed"?"lỗi":"bỏ qua"}${x.status==="ok"?` · <span class="num">${(x.latency_ms/1000).toFixed(2)}s</span>`:""}</span>`).join("");
+    const lc=LEVEL_SEV[a.level]!=null?SEV[LEVEL_SEV[a.level]].hex:c;
+    return `<div class="alert" style="border-left:4px solid ${c}"><div class="top"><span class="badge" style="background:${lc}22;color:${lc}">${esc(a.level)}</span>
+      <span class="st" style="color:${c}">${st}</span><span class="when">${new Date(a.received_at*1000).toLocaleString("vi-VN",{hour12:false})}</span></div>
+      <div class="what"><b>${esc(a.host)}</b> — ${esc(a.trigger)}${a.ticket_id?` <span style="color:var(--muted-fg)">· Ticket #${a.ticket_id}</span>`:""}</div>
       <div class="chips">${chips || `<span class="chip skipped">${a.suppressed?"Đã lọc nhiễu: "+esc(a.suppressed):"Không gửi"}</span>`}</div></div>`}).join("")
     : `<div class="empty">Chưa có cảnh báo nào được gửi</div>`;
 }
 function drawKpis(d){
   const up=d.hosts.filter(h=>h.status==="up").length, tot=d.hosts.length;
-  const k=(id,val,cls)=>{const e=$(id); e.querySelector("b").textContent=val; e.className="kpi "+(cls||"");};
+  const k=(id,val,cls,label)=>{const e=$(id); e.querySelector("b").textContent=val; e.className="kpi "+(cls||""); if(label) e.querySelector("span").textContent=label;};
   k("#k-up",`${up}/${tot}`, up<tot?"bad":"good");
   k("#k-prob",d.problems.length, d.problems.length?"bad":"good");
-  const c=d.channels_today||{};
-  k("#k-sms",c.sms?.ok||0); k("#k-email",c.email?.ok||0); k("#k-tg",c.telegram?.ok||0);
+  const c=d.channels_today||{}, cfg=d.channels_config||{};
+  k("#k-sms",c.sms?.ok||0,"",cfg.sms==="mock"?"SMS hôm nay · giả lập":"SMS hôm nay");
+  k("#k-email",c.email?.ok||0);
+  if(cfg.telegram==="on") k("#k-tg",c.telegram?.ok||0,"","Telegram hôm nay"); else k("#k-tg","–","off","Telegram: tắt");
   k("#k-mttr",d.stats?.mttr_s?dur(d.stats.mttr_s):"–");
 }
 
 // ── Thông báo sự cố mới ────────────────
-let known=null;
+let known=null, bannerT=null;
+function showBanner(html,ok){ const b=$("#banner"); b.className=ok?"ok":""; b.innerHTML=html; b.style.display="flex";
+  clearTimeout(bannerT); bannerT=setTimeout(()=>b.style.display="none",30000); }
 function notifyChanges(d){
   const keys=new Set(d.problems.map(p=>p.host+"|"+p.name));
   if(known){
     const fresh=d.problems.filter(p=>!known.has(p.host+"|"+p.name));
     const gone=[...known].filter(k=>!keys.has(k));
-    const b=$("#banner");
     if(fresh.length){ const p=fresh[0];
-      b.className=""; b.innerHTML=`🚨 <b>SỰ CỐ MỚI [${SEV[p.severity].name}]</b> ${esc(p.host)}: ${esc(p.name)} — hệ thống đang gửi cảnh báo qua các kênh SMS / Email / Telegram`;
-      b.style.display="block"; beep(p.severity>=5?988:740,.22,p.severity>=4?3:1); document.title="🔴 SỰ CỐ · NetGuard NOC";
+      showBanner(`${ic("alert")}<span><b>SỰ CỐ MỚI [${SEV[p.severity].name}]</b> ${esc(p.host)}: ${esc(p.name)} — hệ thống đang gửi cảnh báo qua các kênh</span>`,false);
+      beep(p.severity>=5?988:740,.22,p.severity>=4?3:1); document.title="● SỰ CỐ · NetGuard NOC";
       const big=fresh.filter(x=>x.severity>=4&&!x.acked).sort((a,b)=>b.severity-a.severity)[0];
       if(big) showOverlay(big);
-    } else if(gone.length){ b.className="ok"; b.innerHTML=`✅ <b>ĐÃ KHẮC PHỤC</b> ${esc(gone[0].replace("|",": "))}`; b.style.display="block"; beep(523,.15,2); }
+    } else if(gone.length){ showBanner(`${ic("checkc")}<span><b>ĐÃ KHẮC PHỤC</b> ${esc(gone[0].replace("|",": "))}</span>`,true); beep(523,.15,2); }
     if(!d.problems.length) document.title="VNPT-NetGuard · NOC Dashboard";
   }
   known=keys;
@@ -446,121 +729,430 @@ function pt(f,r){ const a=Math.PI*(1-f); return [GC.cx+r*Math.cos(a), GC.cy-r*Ma
 function arc(f0,f1,r){ const [x0,y0]=pt(f0,r),[x1,y1]=pt(f1,r); return `M${x0.toFixed(1)} ${y0.toFixed(1)} A${r} ${r} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`; }
 function gaugeSvg(cap,thr){
   const tf=thr/cap, wf=tf*0.8;
-  let s=`<svg viewBox="0 0 260 150">
-    <path d="${arc(0,1,GC.r)}" stroke="#1f2b47" stroke-width="18" fill="none"/>
-    <path d="${arc(0,wf,GC.r)}" stroke="#22c55e" stroke-width="18" fill="none" opacity=".85"/>
-    <path d="${arc(wf,tf,GC.r)}" stroke="#eab308" stroke-width="18" fill="none" opacity=".85"/>
-    <path d="${arc(tf,1,GC.r)}" stroke="#ef4444" stroke-width="18" fill="none" opacity=".85"/>`;
+  let s=`<svg viewBox="0 0 260 150" aria-hidden="true">
+    <path d="${arc(0,1,GC.r)}" stroke="#2A3550" stroke-width="18" fill="none"/>
+    <path d="${arc(0,wf,GC.r)}" stroke="#22C55E" stroke-width="18" fill="none" opacity=".85"/>
+    <path d="${arc(wf,tf,GC.r)}" stroke="#EAB308" stroke-width="18" fill="none" opacity=".85"/>
+    <path d="${arc(tf,1,GC.r)}" stroke="#EF4444" stroke-width="18" fill="none" opacity=".85"/>`;
   for(let i=0;i<=10;i++){ const f=i/10,[x0,y0]=pt(f,GC.r-14),[x1,y1]=pt(f,GC.r-(i%5?20:26));
-    s+=`<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="#64748b" stroke-width="${i%5?1:2}"/>`;
+    s+=`<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="#64748B" stroke-width="${i%5?1:2}"/>`;
     if(i%5===0||i===10){ const [tx,ty]=pt(f,GC.r-40); s+=`<text x="${tx}" y="${ty+4}" text-anchor="middle" class="axis">${Math.round(cap*f/1e6)}</text>`; } }
   const [mx,my]=pt(tf,GC.r+14);
-  s+=`<text x="${mx}" y="${my}" text-anchor="middle" fill="#f87171" font-size="10">ngưỡng</text>
+  s+=`<text x="${mx}" y="${my}" text-anchor="middle" fill="#F87171" font-size="11">ngưỡng</text>
     <text x="${GC.cx}" y="${GC.cy-38}" text-anchor="middle" class="axis">Mbps</text>
-    <g class="needle"><path d="M${GC.cx-5} ${GC.cy} L${GC.cx} ${GC.cy-GC.r+8} L${GC.cx+5} ${GC.cy} Z" fill="#e2e8f0"/></g>
-    <circle cx="${GC.cx}" cy="${GC.cy}" r="9" fill="#e2e8f0"/><circle cx="${GC.cx}" cy="${GC.cy}" r="4" fill="#0b1220"/></svg>`;
+    <g class="needle"><path d="M${GC.cx-5} ${GC.cy} L${GC.cx} ${GC.cy-GC.r+8} L${GC.cx+5} ${GC.cy} Z" fill="#E2E8F0"/></g>
+    <circle cx="${GC.cx}" cy="${GC.cy}" r="9" fill="#E2E8F0"/><circle cx="${GC.cx}" cy="${GC.cy}" r="4" fill="#0F172A"/></svg>`;
   return s;
 }
-function speedColor(v,thr){ return v>=thr?"#ef4444":v>=thr*0.8?"#eab308":"#22c55e"; }
-let speedsBuilt=false;
+function speedColor(v,thr){ return v>=thr?"#EF4444":v>=thr*0.8?"#EAB308":"#22C55E"; }
+function linkState(l){ const down=l.status==="down", over=!down&&(l.a_to_b>=l.threshold||l.b_to_a>=l.threshold);
+  return {down,over,...(down?{txt:"✖ ĐỨT",col:"#EF4444"}:over?{txt:"▲ QUÁ TẢI",col:"#F97316"}:{txt:"● ỔN ĐỊNH",col:"#22C55E"})}; }
+// Thẻ gọn: tên tuyến, trạng thái, 2 thanh mức sử dụng (vạch đỏ = ngưỡng). Dựng một lần, sau đó chỉ cập nhật.
+let speedsBuilt="";
 function drawSpeeds(d){
-  const box=$("#speeds");
-  if(!speedsBuilt){
-    box.innerHTML=d.links.map(l=>`<div class="scard" id="sc-${l.id}">
-      <h3><span>${esc(l.name)}</span><span class="badge" id="sb-${l.id}"></span></h3>
-      <div class="gpair">${[["a_to_b","↓ Chiều xuống"],["b_to_a","↑ Chiều lên"]].map(([k,lbl])=>`
-        <div class="sg" id="sg-${l.id}-${k}">${gaugeSvg(l.capacity,l.threshold)}
-          <div class="val">–</div><div class="dir">${lbl}</div><div class="ext"></div>
-          <div class="ubar"><i></i></div></div>`).join("")}</div></div>`).join("");
-    speedsBuilt=true;
+  const box=$("#speeds"), ids=d.links.map(l=>l.id).join();
+  if(speedsBuilt!==ids){
+    box.innerHTML=d.links.map(l=>`<button class="tile" id="sc-${l.id}" data-link="${l.id}">
+      <div class="th"><span class="nm" title="${esc(l.name)}">${esc(l.name)}</span><span class="st" id="sb-${l.id}"></span></div>
+      ${[["a_to_b","↓"],["b_to_a","↑"]].map(([k,a])=>`<div class="lk-r" id="sr-${l.id}-${k}"><span>${a}</span><div class="bar"><i></i><b style="left:${(l.threshold/l.capacity*100).toFixed(1)}%"></b></div><span class="v"></span></div>`).join("")}</button>`).join("");
+    speedsBuilt=ids;
   }
   for(const l of d.links){
-    const down=l.status==="down", over=!down&&(l.a_to_b>=l.threshold||l.b_to_a>=l.threshold);
-    $(`#sc-${l.id}`).className="scard"+(down?" down":over?" over":"");
-    const b=$(`#sb-${l.id}`);
-    const [txt,col]=down?["✖ ĐỨT","#ef4444"]:over?["▲ QUÁ TẢI","#ef4444"]:["● ỔN ĐỊNH","#22c55e"];
-    b.textContent=txt; b.style.cssText=`background:${col}22;color:${col};border:1px solid ${col}`;
+    const {down,txt,col}=linkState(l), card=$(`#sc-${l.id}`);
+    card.className="tile"+(down?" down":""); card.style.borderColor=down?col:""; card.style.borderLeftColor=col;
+    const b=$(`#sb-${l.id}`); b.textContent=txt; b.style.color=col;
+    const parts=[];
     for(const k of ["a_to_b","b_to_a"]){
-      const g=$(`#sg-${l.id}-${k}`), v=down?0:(l[k]||0), f=Math.min(1,v/l.capacity), c=down?"#64748b":speedColor(v,l.threshold);
-      g.querySelector(".needle").style.transform=`rotate(${-90+180*f}deg)`;
-      const val=g.querySelector(".val"); val.textContent=down?"ĐỨT":(v/1e6).toFixed(1)+" Mbps"; val.style.color=c;
-      g.querySelector(".ext").textContent=down?"–":`${(f*100).toFixed(0)}% · đỉnh ${bps(l["peak_"+k])}`;
-      g.title=`Sử dụng ${(f*100).toFixed(0)}% · Đỉnh 15 phút: ${bps(l["peak_"+k])} · Trung bình: ${bps(l["avg_"+k])}`;
-      const bar=g.querySelector(".ubar i"); bar.style.width=(f*100)+"%"; bar.style.background=c;
+      const v=down?0:(l[k]||0), f=Math.min(1,v/l.capacity), c=down?"#64748B":speedColor(v,l.threshold), r=$(`#sr-${l.id}-${k}`);
+      const bar=r.querySelector(".bar>i"); bar.style.width=(f*100).toFixed(1)+"%"; bar.style.background=c;
+      const val=r.querySelector(".v"); val.textContent=down?"ĐỨT":(v/1e6).toFixed(1)+" Mbps"; val.style.color=c;
+      parts.push(`${k==="a_to_b"?"xuống":"lên"} ${down?"đứt":bps(v)}`);
     }
+    card.setAttribute("aria-label",`${l.name}: ${txt.slice(2)}, ${parts.join(", ")}. Mở chi tiết`);
   }
+}
+function bigGauge(l,k,lbl){
+  const down=l.status==="down", v=down?0:(l[k]||0), f=Math.min(1,v/l.capacity), c=down?"#64748B":speedColor(v,l.threshold);
+  return `<div class="sg">${gaugeSvg(l.capacity,l.threshold).replace('<g class="needle">',`<g class="needle" style="transform:rotate(${-90+180*f}deg)">`)}
+    <div class="val" style="color:${c}">${down?"ĐỨT":(v/1e6).toFixed(1)+" Mbps"}</div><div class="dir">${lbl} · ${(f*100).toFixed(0)}% dung lượng</div></div>`;
+}
+function miniChart(l,now){
+  const W=760,H=150,L=82,R=8,T=8,B=20,t0=now-900, se=[[l.series?.a_to_b||[],"#38BDF8"],[l.series?.b_to_a||[],"#F472B6"]];
+  const max=Math.max(l.threshold*1.15,...se.flatMap(([p])=>p.map(x=>x[1])));
+  const x=t=>L+(t-t0)/900*(W-L-R), y=v=>T+(1-v/max)*(H-T-B);
+  let s="";
+  for(let i=0;i<=2;i++){ const v=max*i/2; s+=`<line class="grid" x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}"/><text class="axis" x="${L-6}" y="${y(v)+4}" text-anchor="end">${bps(v)}</text>`; }
+  for(let m=0;m<=15;m+=5) s+=`<text class="axis" x="${x(now-900+m*60)}" y="${H-4}" text-anchor="${m===15?"end":m===0?"start":"middle"}">${m===15?"bây giờ":"-"+(15-m)+" phút"}</text>`;
+  s+=`<line x1="${L}" x2="${W-R}" y1="${y(l.threshold)}" y2="${y(l.threshold)}" stroke="#EF4444" stroke-dasharray="6 5"/>`;
+  for(const [p,c] of se){ const q=p.filter(z=>z[0]>=t0); if(q.length>1) s+=`<path d="${q.map((z,j)=>`${j?"L":"M"}${x(z[0]).toFixed(1)} ${y(z[1]).toFixed(1)}`).join(" ")}" stroke="${c}" stroke-width="2" fill="none"/>`; }
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" role="img" aria-label="Lưu lượng 15 phút của tuyến">${s}</svg>`;
+}
+function linkDetail(d,l){
+  const {txt,col}=linkState(l);
+  return { title:l.name, sub:`${l.a} (${l.a_if}) ⇄ ${l.b} (${l.b_if}) · dung lượng ${bps(l.capacity)} · ngưỡng ${bps(l.threshold)}`, badge:[txt.slice(2),col], body:`
+    <div class="gpair">${bigGauge(l,"a_to_b","↓ Chiều xuống")}${bigGauge(l,"b_to_a","↑ Chiều lên")}</div>
+    <div class="kv">
+      <div>Trung bình 15 phút ↓<b>${bps(l.avg_a_to_b)}</b></div><div>Đỉnh 15 phút ↓<b>${bps(l.peak_a_to_b)}</b></div>
+      <div>Trung bình 15 phút ↑<b>${bps(l.avg_b_to_a)}</b></div><div>Đỉnh 15 phút ↑<b>${bps(l.peak_b_to_a)}</b></div></div>
+    <h4>Lưu lượng 15 phút gần nhất</h4>${miniChart(l,d.time)}
+    <div class="legend" style="margin-top:4px"><span><i style="background:#38BDF8"></i>Chiều xuống (${esc(l.a)} → ${esc(l.b)})</span><span><i style="background:#F472B6"></i>Chiều lên</span><span><i style="background:#EF4444"></i>Ngưỡng cảnh báo</span></div>
+    <h4>Hai đầu tuyến</h4><div class="chips"><button class="lnk" data-host="${esc(l.a)}">${esc(l.a)} · cổng ${esc(l.a_if)}</button> ⇄ <button class="lnk" data-host="${esc(l.b)}">${esc(l.b)} · cổng ${esc(l.b_if)}</button></div>` };
+}
+
+// ── Sơ đồ logic mạng lưới + vị trí sự cố ──────────────────────────────
+// Bố cục sinh từ topo: Core ở trên, mỗi khu vực một khung (MAN-E ở giữa, thiết bị truy nhập bên dưới),
+// giống Hình 6.3 của báo cáo. Tuyến đi từ a (phía trên) xuống b (phía dưới) như topology.json.
+const TW=1200, NW=142, NH=54;
+let TOPO=null;
+function topoLayout(d){
+  const L={pos:{},areas:[]}, core=d.hosts.filter(h=>h.layer==="core");
+  core.forEach((h,i)=>L.pos[h.host]={x:TW/2+(i-(core.length-1)/2)*190,y:58});
+  const areas=[...new Set(d.hosts.filter(h=>h.layer!=="core").map(h=>h.area))];
+  // khung rộng theo số thiết bị truy nhập của khu vực (tối thiểu 2 chỗ)
+  const wt=areas.map(a=>Math.max(2,d.hosts.filter(h=>h.area===a&&h.layer==="access").length)+0.5), sw=wt.reduce((x,y)=>x+y,0);
+  let xa=20;
+  areas.forEach((a,i)=>{
+    const bw=(TW-40)*wt[i]/sw, x0=xa+6, w=bw-12, cx=x0+w/2; xa+=bw; L.areas.push({name:a,x:x0,y:140,w,h:385});
+    const agg=d.hosts.filter(h=>h.area===a&&h.layer==="agg"), acc=d.hosts.filter(h=>h.area===a&&h.layer==="access");
+    agg.forEach((h,j)=>L.pos[h.host]={x:cx+(j-(agg.length-1)/2)*(NW+20),y:228});
+    const step=Math.min(NW+14,(w-20)/Math.max(1,acc.length));
+    acc.forEach((h,j)=>L.pos[h.host]={x:cx+(j-(acc.length-1)/2)*step,y:432});
+  });
+  return L;
+}
+const kids=d=>{ const m={}; d.links.forEach(l=>(m[l.a]=m[l.a]||[]).push(l.b)); return m; };
+function subtree(d,h){ const k=kids(d), out=new Set(), st=[h]; while(st.length){ const x=st.pop(); if(out.has(x)) continue; out.add(x); (k[x]||[]).forEach(y=>st.push(y)); } return out; }
+const siteOf=(d,h)=>d.hosts.find(x=>x.host===h)||{host:h,site:h};
+const mapsUrl=h=>h&&h.lat!=null?`https://www.google.com/maps/search/?api=1&query=${h.lat},${h.lon}`:"";
+
+// Gom sự cố thành các "điểm cần xử lý": một tuyến đứt chỉ tính một lần dù hai đầu cùng báo.
+function faultsOf(d){
+  const out=[], byLink={}, byHost={};
+  const add=f=>{ out.push(f); return f; };
+  for(const p of [...d.problems].sort((a,b)=>b.severity-a.severity||a.since-b.since)){
+    const port=p.detail?.port||(p.name.match(/Interface (\S+) trên/)||[])[1];
+    const l=port?d.links.find(l=>(l.a===p.host&&l.a_if===port)||(l.b===p.host&&l.b_if===port)):null;
+    let kind = /DOWN/.test(p.name)&&l ? "link"
+             : /ONU/.test(p.name) ? "fiber"
+             : /mất kết nối/i.test(p.name) ? "device"
+             : /^Băng thông/i.test(p.name) ? "bw"
+             : /^(CPU|RAM)/.test(p.name) ? "load" : "other";
+    const key=kind==="link"||kind==="bw" ? kind+":"+(l?l.id:p.host) : kind+":"+p.host;
+    const ex=byLink[key]; if(ex){ ex.probs.push(p); continue; }
+    byLink[key]=add({kind,link:l,host:p.host,probs:[p],sev:p.severity,since:p.since,impact:p.detail?.impact});
+  }
+  const hostDown=h=>d.hosts.find(x=>x.host===h)?.status==="down";
+  for(const l of d.links) if(l.status==="down"&&!byLink["link:"+l.id]&&!hostDown(l.a)&&!hostDown(l.b)) add({kind:"link",link:l,host:l.a,probs:[],sev:4,since:null});
+  for(const h of d.hosts) if(h.status==="down"&&!byLink["device:"+h.host]) add({kind:"device",host:h.host,probs:[],sev:5,since:null});
+  out.forEach((f,i)=>{ f.no=i+1;
+    f.cut = f.kind==="link" ? subtree(d,f.link.b) : f.kind==="device" ? subtree(d,f.host) : new Set(); });
+  return out;
+}
+function exitPt(c,o,pad=0){ const dx=o.x-c.x, dy=o.y-c.y, s=Math.min((NW/2+pad)/Math.abs(dx||1e-9),(NH/2+pad)/Math.abs(dy||1e-9)); return {x:c.x+dx*s,y:c.y+dy*s}; }
+const NOUN={router:"Core Router",switch:"MAN-E (switch tập trung)",olt:"OLT GPON",access:"LSW (switch truy nhập)",bts:"Trạm BTS 4G/5G"};
+function drawTopo(d){
+  if(!TOPO||TOPO.n!==d.hosts.length) TOPO={n:d.hosts.length,...topoLayout(d)};
+  const P=TOPO.pos, F=faultsOf(d), cutBy={}, faultHost={}, faultLink={};
+  F.forEach(f=>{ f.cut.forEach(h=>{ if(!(f.kind==="device"&&h===f.host)) cutBy[h]=cutBy[h]||f; });
+    if(f.kind==="link") faultLink[f.link.id]=f; else faultHost[f.host]=faultHost[f.host]||f; });
+  let s="";
+  for(const a of TOPO.areas) s+=`<rect class="area" x="${a.x}" y="${a.y}" width="${a.w}" height="${a.h}" rx="14"/><text class="area-t" x="${a.x+14}" y="${a.y+22}">Khu vực ${esc(a.name)}</text>`;
+  // tuyến
+  let labels="";
+  for(const l of d.links){ const A=P[l.a], B=P[l.b]; if(!A||!B) continue;
+    const st=linkState(l), f=faultLink[l.id], col=st.down||f?"#EF4444":st.over?"#F97316":cutBy[l.b]?"#F59E0B":"#22C55E";
+    s+=`<line class="ln${st.down?" cut":""}" x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}" stroke="${col}"/>`
+      +`<line class="lnhit" data-link="${l.id}" x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}"><title>${esc(l.name)} · ${esc(l.a)} ${esc(l.a_if)} ⇄ ${esc(l.b)} ${esc(l.b_if)}</title></line>`;
+    for(const [h,o,ifn] of [[A,B,l.a_if],[B,A,l.b_if]]){   // nhãn cổng đặt dọc theo tuyến, cách mép thiết bị ~34px
+      const x0=exitPt(h,o), len=Math.hypot(o.x-h.x,o.y-h.y)||1, e={x:x0.x+(o.x-h.x)/len*34,y:x0.y+(o.y-h.y)/len*34};
+      labels+=`<rect class="pbg" x="${e.x-17}" y="${e.y-9}" width="34" height="16" rx="3"/><text class="port" x="${e.x}" y="${e.y+3}" text-anchor="middle"${st.down?' style="fill:#FCA5A5"':""}>${esc(ifn)}</text>`; }
+  }
+  s+=labels;
+  // thiết bị
+  for(const h of d.hosts){ const c=P[h.host]; if(!c) continue;
+    const dn=h.status==="down", f=faultHost[h.host], cut=cutBy[h.host];
+    const col=dn?"#EF4444":h.severity?SEV[h.severity].hex:cut?"#F59E0B":"#3B82F6";
+    const sub=h.icon==="olt"&&h.onu_total?`OLT GPON · ${dn?"?":h.onu_online??"–"}/${h.onu_total} ONU`:NOUN[h.icon]||h.role;
+    s+=`<g class="node" data-host="${esc(h.host)}" transform="translate(${c.x-NW/2},${c.y-NH/2})"><title>${esc(h.host)} · ${esc(h.site)}${cut?" · bị ảnh hưởng bởi sự cố số "+cut.no:""}</title>
+      <rect class="b" width="${NW}" height="${NH}" rx="9" stroke="${col}"${cut&&!dn&&!h.severity?' stroke-dasharray="6 4"':""}${dn?' fill="#3A0D14"':""}/>
+      <text class="nh" x="10" y="19">${esc(h.host)}</text><text class="nr" x="10" y="34">${esc(sub)}</text><text class="net" x="10" y="47">${esc(h.ip)}</text>
+      ${dn?`<path d="M${NW-24} 8 l14 14 M${NW-10} 8 l-14 14" stroke="#EF4444" stroke-width="3" stroke-linecap="round"/>`:""}</g>`;
+  }
+  // điểm sự cố được đánh số
+  for(const f of F){ let x,y,tag;
+    if(f.kind==="link"){ const A=P[f.link.a],B=P[f.link.b]; if(!A||!B) continue; x=(A.x+B.x)/2; y=(A.y+B.y)/2; tag="ĐỨT TUYẾN"; }
+    else { const c=P[f.host]; if(!c) continue; x=c.x+NW/2-4; y=c.y-NH/2+2; tag={device:"MẤT KẾT NỐI",fiber:"MẤT ONU",load:"QUÁ TẢI",bw:"BĂNG THÔNG",other:"SỰ CỐ"}[f.kind]; }
+    const c=SEV[f.sev]?.hex||"#EF4444";
+    s+=`<g aria-label="Điểm sự cố số ${f.no}"><circle class="pulse" cx="${x}" cy="${y}" r="13" fill="${c}"/><circle cx="${x}" cy="${y}" r="13" fill="${c}" stroke="#fff" stroke-width="2"/>
+      <text class="fx" x="${x}" y="${y+4.5}" text-anchor="middle">${f.no}</text>
+      ${f.kind==="link"?`<rect x="${x+18}" y="${y-11}" width="${tag.length*8.2+12}" height="22" rx="5" fill="#3A0D14" stroke="${c}"/><text class="ftag" x="${x+24}" y="${y+4}">${tag}</text>`:""}</g>`;
+  }
+  $("#topo").innerHTML=s;
+  drawDispatch(d,F);
+}
+function placeHtml(d,host,port,label){
+  const h=siteOf(d,host), u=mapsUrl(h);
+  return `<div>${ic("pin")} ${label?`<small>${label}:</small> `:""}<b>${esc(h.site||host)}</b> · <span class="num">${esc(host)}</span>${port?` cổng <b class="num">${esc(port)}</b>`:""}
+    <br><small>${esc(h.address||"")}${u?` · <a href="${u}" target="_blank" rel="noopener">Chỉ đường</a>`:""}</small></div>`;
+}
+function faultText(d,f){
+  const H=x=>siteOf(d,x);
+  switch(f.kind){
+    case "link": { const l=f.link;
+      return {title:`Đứt tuyến ${l.name}`, remote:false, where:[[l.a,l.a_if,"Đầu A"],[l.b,l.b_if,"Đầu B"]],
+        todo:`Kiểm tra đèn link, module quang SFP và dây nhảy ở cả hai đầu (${l.a} ${l.a_if}, ${l.b} ${l.b_if}). Nếu vẫn mất tín hiệu: đo OTDR từ ${H(l.a).site} theo hướng ${H(l.b).site} để xác định vị trí điểm đứt trên tuyến cáp, sau đó hàn nối và đo kiểm lại.`}; }
+    case "device": return {title:`Thiết bị ${f.host} mất kết nối`, remote:false, where:[[f.host,"",""]],
+        todo:`Đến ${H(f.host).site}: kiểm tra nguồn điện (điện lưới AC, rectifier, ắc quy), đèn trạng thái thiết bị và cổng uplink/quản lý; khởi động lại nếu thiết bị treo, thay thế nếu hỏng phần cứng.`};
+    case "fiber": return {title:`Mất ONU hàng loạt sau ${f.host}`, remote:false, where:[[f.host,"",""]],
+        todo:`Đến ${H(f.host).site}: kiểm tra cổng PON và module quang trên OLT, sau đó đo OTDR hướng thuê bao, kiểm tra splitter và tủ cáp để tìm điểm đứt hoặc suy hao.`};
+    case "load": return {title:`${f.host}: ${f.probs[0]?.name||"tải cao"}`, remote:true, where:[[f.host,"",""]],
+        todo:`Xử lý từ xa trước: kiểm tra tiến trình và lưu lượng bất thường trên thiết bị. Chỉ cử người đến ${H(f.host).site} nếu không truy cập được thiết bị.`};
+    case "bw": return {title:f.probs[0]?.name||"Băng thông vượt ngưỡng", remote:true, where:f.link?[[f.link.a,f.link.a_if,"Đầu A"],[f.link.b,f.link.b_if,"Đầu B"]]:[[f.host,"",""]],
+        todo:`Xử lý từ xa: xác định nguồn lưu lượng tăng đột biến; nếu tải cao kéo dài, lập kế hoạch nâng dung lượng tuyến.`};
+    default: return {title:`${f.host}: ${f.probs[0]?.name||"sự cố"}`, remote:false, where:[[f.host,"",""]], todo:`Kiểm tra thiết bị ${f.host} tại ${H(f.host).site}.`};
+  }
+}
+let DISPATCH_TXT=[];
+function drawDispatch(d,F){
+  const box=$("#dispatch");
+  if(!F.length){ DISPATCH_TXT=[]; box.innerHTML=`<div class="empty ok">${ic("checkc")} Không có điểm sự cố<br><span style="color:var(--muted-fg);font-size:13px">Khi có sự cố, hệ thống đánh số vị trí trên sơ đồ và ghi rõ trạm cần đến, cổng cần kiểm tra.</span></div>`; return; }
+  DISPATCH_TXT=F.map(f=>{ const t=faultText(d,f), p=f.probs[0];
+    return [`PHIẾU ĐIỀU PHỐI SỰ CỐ #${f.no} · ${SEV[f.sev]?.name||""}`, `Sự cố: ${t.title}`+(p?` (bắt đầu ${hhmm(p.since)})`:""),
+      ...t.where.map(([h,port,lb])=>{ const s=siteOf(d,h); return `${lb||"Địa điểm"}: ${s.site} – ${h}${port?" cổng "+port:""} – ${s.address||""}`; }),
+      `Việc cần làm: ${t.todo}`, f.impact?`Ảnh hưởng: ${f.impact}`:"", p?.ack_by?`Người xử lý: ${p.ack_by}`:""].filter(Boolean).join("\n"); });
+  box.innerHTML=F.map((f,i)=>{ const t=faultText(d,f), c=SEV[f.sev]?.hex||"#EF4444", p=f.probs[0];
+    return `<div class="disp" style="border-left-color:${c}">
+      <div class="dt"><span class="no" style="background:${c}">${f.no}</span><span class="ttl">${esc(t.title)}${t.remote?'<span class="remote">XỬ LÝ TỪ XA</span>':""}</span>
+        ${p?`<span class="timer" data-since="${p.since}">${clock(d.time-p.since)}<small></small></span>`:""}</div>
+      <div class="where">${t.where.map(([h,port,lb])=>placeHtml(d,h,port,lb)).join("")}</div>
+      <div class="todo"><b>Việc cần làm:</b> ${esc(t.todo)}</div>
+      ${f.impact?`<div class="imp">Ảnh hưởng: ${esc(f.impact)}</div>`:""}
+      <div class="acts">${p?actionHtml(p):""}<button class="btn" data-copy="${i}">${ic("send")}Sao chép phiếu</button></div></div>`;}).join("");
+  box.querySelectorAll(".act-ack[data-ev]").forEach(b=>b.onclick=()=>doAck(b.dataset.ev));
+  box.querySelectorAll(".act-res[data-ev]").forEach(b=>b.onclick=()=>doResolve(b.dataset.ev));
+}
+document.addEventListener("click",async e=>{
+  const c=e.target.closest("[data-copy]");
+  if(c){ const txt=DISPATCH_TXT[+c.dataset.copy]; if(!txt) return;
+    try{ await navigator.clipboard.writeText(txt); toast("Đã sao chép phiếu điều phối, dán vào Zalo/SMS để gửi cho kỹ thuật viên","ok"); }
+    catch{ toast("Trình duyệt không cho sao chép tự động"); } return; }
+  if(e.target.closest("[data-goto-topo]")) $("#topo-panel").scrollIntoView({behavior:"smooth",block:"start"});
+});
+
+// ── Cửa sổ chi tiết (thiết bị / tuyến) ── tự làm mới theo dữ liệu mỗi 5 giây khi đang mở
+let DET=null;
+function renderDetail(){
+  if(!DET||!lastData) return;
+  const d=lastData, o=DET.kind==="host" ? (h=>h&&deviceDetail(d,h))(d.hosts.find(h=>h.host===DET.id))
+                                       : (l=>l&&linkDetail(d,l))(d.links.find(l=>l.id===DET.id));
+  if(!o){ $("#det-body").innerHTML=`<div class="empty">Không còn dữ liệu cho mục này</div>`; return; }
+  $("#det-title").textContent=o.title; $("#det-sub").textContent=o.sub;
+  const b=$("#det-badge"); b.textContent="● "+o.badge[0]; b.style.cssText=`background:${o.badge[1]}22;color:${o.badge[1]};border:1px solid ${o.badge[1]}`;
+  const body=$("#det-body"), top=body.scrollTop; body.innerHTML=o.body; body.scrollTop=top;
+}
+function openDetail(kind,id){
+  const same=DET&&DET.kind===kind&&DET.id===id; DET={kind,id}; renderDetail();
+  if(!same) $("#det-body").scrollTop=0;
+  const dl=$("#detail"); if(!dl.open) dl.showModal();
 }
 
 // ── Bảng sự cố lớn ─────────────────────
 let lastData=null;
 function sentFor(d,p){
   const a=d.alerts.find(x=>x.host===p.host&&x.status==="PROBLEM"&&!x.is_escalation&&x.trigger.trim()===p.name.trim());
-  if(!a) return `<span>⏳ đang gửi cảnh báo…</span>`;
-  const ok=a.deliveries.filter(x=>x.status==="ok").map(x=>CH[x.channel]||x.channel);
-  return ok.length?`<span>Đã gửi: <b style="color:#86efac">${ok.join(" + ")}</b> lúc ${hhmm(a.received_at)}</span>`:`<span>Chưa gửi kênh nào (${esc(a.suppressed||"chưa cấu hình kênh")})</span>`;
+  if(!a) return `<span>${ic("timer")} đang gửi cảnh báo…</span>`;
+  const ok=a.deliveries.filter(x=>x.status==="ok").map(x=>CH[x.channel]||esc(x.channel));
+  return ok.length?`<span>Đã gửi: <b style="color:#86EFAC">${ok.join(" + ")}</b> lúc ${hhmm(a.received_at)}</span>`:`<span>Chưa gửi kênh nào (${esc(a.suppressed||"chưa cấu hình kênh")})</span>`;
 }
 function clock(s){ s=Math.max(0,Math.floor(s)); const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60; return (h?String(h).padStart(2,"0")+":":"")+String(m).padStart(2,"0")+":"+String(x).padStart(2,"0"); }
 function drawIncident(d){
   const el=$("#incident");
   if(!d.problems.length){
     const up=d.hosts.filter(h=>h.status==="up").length, lu=d.links.filter(l=>l.status==="up").length;
-    el.innerHTML=`<div class="allok">✔ MẠNG HOẠT ĐỘNG BÌNH THƯỜNG <small>${up}/${d.hosts.length} thiết bị · ${lu}/${d.links.length} đường truyền · không có sự cố</small></div>`;
+    el.innerHTML=`<div class="allok">${ic("checkc")} MẠNG HOẠT ĐỘNG BÌNH THƯỜNG <small>${up}/${d.hosts.length} thiết bị · ${lu}/${d.links.length} đường truyền · không có sự cố</small></div>`;
     return;
   }
   const top=Math.max(...d.problems.map(p=>p.severity));
-  el.innerHTML=`<div class="inc"><div class="inc-head"><span class="siren">🚨</span>ĐANG CÓ ${d.problems.length} SỰ CỐ · mức cao nhất <span style="color:${SEV[top].hex}">${SEV[top].name}</span></div>
+  el.innerHTML=`<div class="inc"><div class="inc-head">${ic("alert")}ĐANG CÓ ${d.problems.length} SỰ CỐ · mức cao nhất <span style="color:${SEV[top].hex}">${SEV[top].name}</span></div>
     <div class="inc-grid">${d.problems.map(p=>{ const c=SEV[p.severity].hex; return `<div class="icard">
       <div class="lv" style="background:${c}">${SEV[p.severity].name}<small>mức ${p.severity}</small></div>
       <div><div class="host">${esc(p.host)}</div><div class="pname">${esc(p.name)}</div>
-        ${p.detail?.label?`<div class="pname" style="font-size:14px;opacity:.85">Cổng ${esc(p.detail.port)} ${esc(p.detail.label)}</div>`:""}
-        ${p.detail?.impact?`<div class="pname" style="font-size:14px;color:#fca5a5">Ảnh hưởng: ${esc(p.detail.impact)}</div>`:""}
+        ${p.detail?.label?`<div class="pname sub">Cổng ${esc(p.detail.port)} ${esc(p.detail.label)}</div>`:""}
+        ${p.detail?.impact?`<div class="pname impact">Ảnh hưởng: ${esc(p.detail.impact)}</div>`:""}
         <div class="info"><span>Bắt đầu ${hhmm(p.since)}</span>${sentFor(d,p)}
-          ${p.acked?`<span class="acked">✔ Đã xác nhận xử lý</span>`:p.eventid?`<button class="ackbtn" data-ev="${p.eventid}">✔ Xác nhận xử lý (ACK)</button>`:""}</div></div>
+          ${actionHtml(p)}<button class="btn" data-goto-topo>${ic("map")}Xem vị trí trên sơ đồ</button></div></div>
       <div class="timer" data-since="${p.since}">${clock(d.time-p.since)}<small>thời gian sự cố</small></div></div>`}).join("")}</div></div>`;
-  el.querySelectorAll(".ackbtn").forEach(b=>b.onclick=()=>doAck(b.dataset.ev,b));
+  el.querySelectorAll(".act-ack[data-ev]").forEach(b=>b.onclick=()=>doAck(b.dataset.ev));
+  el.querySelectorAll(".act-res[data-ev]").forEach(b=>b.onclick=()=>doResolve(b.dataset.ev));
+}
+// Thao tác đã bấm nhưng Zabbix chưa phản ánh, theo eventid. tick() vẽ lại khối sự cố
+// mỗi 5 giây từ dữ liệu Zabbix; không có bảng này thì nút đã bấm sẽ hiện lại và bấm được lần nữa.
+// {kind:"ack"|"resolve", by, at, done}: done = API đã trả OK, đang chờ Zabbix cập nhật.
+const PENDING=new Map();
+const PENDING_TTL=60000;   // quá 60 giây Zabbix vẫn chưa cập nhật thì cho bấm lại
+function prunePending(d){
+  const live=new Map(d.problems.map(p=>[p.eventid,p]));
+  for(const [ev,x] of PENDING){
+    const p=live.get(ev);
+    if(!p || Date.now()-x.at>PENDING_TTL || (x.kind==="ack"&&x.done&&p.acked)) PENDING.delete(ev);
+  }
+}
+function redrawIncident(){ if(lastData) drawIncident(lastData); }
+
+// Quy trình xử lý: SỰ CỐ → (bấm) ĐANG KHẮC PHỤC → (bấm) ĐÃ KHẮC PHỤC
+function actionHtml(p){
+  if(!p.eventid) return "";
+  const x=PENDING.get(p.eventid), by=p.ack_by||x?.by;
+  const ackedTxt=`<span class="acked">${ic("wrench")}Đang khắc phục${by?` · ${esc(by)}`:""}</span>`;
+  if(x?.kind==="resolve")
+    return ackedTxt+`<button class="act act-res" disabled>${ic("timer")}${x.done?"Chờ Zabbix xác nhận…":"Đang đóng sự cố…"}</button>`;
+  if(x?.kind==="ack"&&!x.done) return `<button class="act act-ack" disabled>${ic("timer")}Đang gửi…</button>`;
+  if(!p.acked&&!x) return `<button class="act act-ack" data-ev="${p.eventid}">${ic("wrench")}Đang khắc phục sự cố</button>`;
+  return ackedTxt+`<button class="act act-res" data-ev="${p.eventid}">${ic("checkc")}Đã khắc phục sự cố</button>`;
 }
 setInterval(()=>document.querySelectorAll(".timer[data-since]").forEach(t=>{
   t.firstChild.textContent=clock(Date.now()/1000-(+t.dataset.since)); }),1000);
 
-async function doAck(ev,btn){
-  if(btn){ btn.disabled=true; btn.textContent="Đang xác nhận…"; }
-  try{ const r=await fetch("/api/ack",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({eventid:ev})});
-    if(!r.ok) throw new Error(await r.text());
-    if(btn){ btn.outerHTML=`<span class="acked">✔ Đã xác nhận xử lý</span>`; }
-    hideOverlay(); setTimeout(tick,500);
-  }catch(e){ if(btn){btn.disabled=false; btn.textContent="✔ Xác nhận xử lý (ACK)";} alert("Không xác nhận được: "+e.message); }
+// Hộp thoại nhập tên người xử lý + ghi chú (thay prompt/confirm). Tên được nhớ trong trình duyệt.
+function askAction({title,desc,ok,okClass,notePh}){
+  return new Promise(res=>{
+    const dlg=$("#dlg"), name=$("#dlg-name"), note=$("#dlg-note");
+    $("#dlg-title").textContent=title; $("#dlg-desc").textContent=desc;
+    $("#dlg-ok").className="act "+okClass; $("#dlg-ok").innerHTML=ok;
+    name.value=localStorage.getItem("ngName")||""; note.value=""; note.placeholder=notePh;
+    let result=null;
+    $("#dlg-form").onsubmit=e=>{ e.preventDefault(); const by=name.value.trim(); if(!by){ name.focus(); return; }
+      localStorage.setItem("ngName",by); result={by,note:note.value.trim()}; dlg.close(); };
+    $("#dlg-cancel").onclick=()=>dlg.close();
+    dlg.onclose=()=>res(result);
+    dlg.showModal(); (name.value?note:name).focus();
+  });
 }
+async function postJson(url,body){
+  const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  if(!r.ok){ let m=await r.text(); try{ m=JSON.parse(m).detail||m; }catch{} throw new Error(m); }
+  return r.json();
+}
+async function doAck(ev){
+  if(PENDING.has(ev)) return;
+  const a=await askAction({title:"Nhận xử lý sự cố",
+    desc:"Hệ thống xác nhận (ACK) sự cố trong Zabbix để dừng leo thang, rồi gửi email ĐANG KHẮC PHỤC kèm tên bạn.",
+    ok:ic("wrench")+"Đang khắc phục", okClass:"act-ack", notePh:"vd. đang đi kiểm tra tuyến cáp"});
+  if(!a||PENDING.has(ev)) return;
+  const x={kind:"ack",by:a.by,at:Date.now(),done:false};
+  PENDING.set(ev,x); redrawIncident();
+  try{ await postJson("/api/ack",{eventid:ev,by:a.by,message:a.note});
+    x.done=true; x.at=Date.now();
+    if(ovEvent===ev) hideOverlay();
+  }catch(e){ PENDING.delete(ev); toast("Không ghi nhận được: "+e.message); }
+  finally{ redrawIncident(); setTimeout(tick,500); }
+}
+async function doResolve(ev){
+  const cur=PENDING.get(ev);
+  if(cur&&!(cur.kind==="ack"&&cur.done)) return;   // đang gửi ACK hoặc đang đóng sự cố
+  const a=await askAction({title:"Xác nhận đã khắc phục",
+    desc:"Hệ thống đóng sự cố trong Zabbix và gửi email ĐÃ KHẮC PHỤC. Nếu lỗi vẫn còn, Zabbix sẽ cảnh báo lại.",
+    ok:ic("checkc")+"Đã khắc phục", okClass:"act-res", notePh:"vd. hàn lại mối cáp quang"});
+  if(!a) return;
+  const now=PENDING.get(ev); if(now&&!(now.kind==="ack"&&now.done)) return;
+  const x={kind:"resolve",by:a.by,at:Date.now(),done:false};
+  PENDING.set(ev,x); redrawIncident();
+  try{ await postJson("/api/resolve",{eventid:ev,by:a.by,message:a.note});
+    x.done=true; x.at=Date.now(); burst(10);
+  }catch(e){ PENDING.delete(ev); toast("Không đóng được sự cố: "+e.message); }
+  finally{ redrawIncident(); setTimeout(tick,1500); }
+}
+
+// ── Email nhận cảnh báo ────────────────
+async function loadRecipients(){
+  try{
+    const r=await (await fetch("/api/recipients")).json();
+    const fixed=r.fixed.map(e=>`<div class="rcp"><span><b>${esc(e)}</b><small>cố định trong file .env (SMTP_TO)</small></span></div>`);
+    const users=r.users.map(u=>`<div class="rcp"><span><b>${esc(u.name)}</b> · ${esc(u.email)}<small>thêm lúc ${new Date(u.created_at*1000).toLocaleString("vi-VN",{hour12:false})}</small></span>
+      <button class="btn rdel" data-id="${u.id}" aria-label="Xoá ${esc(u.email)}">${ic("trash")}Xoá</button></div>`);
+    $("#rlist").innerHTML=[...fixed,...users].join("")||`<div class="empty">Chưa có người nhận nào</div>`;
+    $("#rcount").textContent=`${r.fixed.length+r.users.length} người nhận`;
+    // Bấm lần 1: chuyển sang "Bấm lại để xoá" (3 giây); bấm lần 2 mới xoá
+    $("#rlist").querySelectorAll(".rdel").forEach(b=>b.onclick=async()=>{
+      if(!b.classList.contains("armed")){ b.classList.add("armed"); b.innerHTML=ic("trash")+"Bấm lại để xoá";
+        setTimeout(()=>{ if(b.isConnected){ b.classList.remove("armed"); b.innerHTML=ic("trash")+"Xoá"; } },3000); return; }
+      const x=await fetch("/api/recipients/"+b.dataset.id,{method:"DELETE"});
+      x.ok?toast("Đã xoá người nhận","ok"):toast("Không xoá được"); loadRecipients(); });
+  }catch(e){ $("#rlist").innerHTML=`<div class="empty">Không tải được danh sách</div>`; }
+}
+$("#rform").onsubmit=async ev=>{
+  ev.preventDefault();
+  const name=$("#rname").value.trim(), email=$("#remail").value.trim();
+  try{ await postJson("/api/recipients",{name,email}); $("#rname").value=""; $("#remail").value=""; toast("Đã thêm "+email,"ok"); loadRecipients(); }
+  catch(e){ toast("Không thêm được: "+e.message); }
+};
+loadRecipients();
 
 // ── Cửa sổ báo động ────────────────────
 let ovEvent=null;
 function showOverlay(p){
+  if($("#detail").open) $("#detail").close();   // cửa sổ báo động phải nổi lên trên cùng
   ovEvent=p.eventid; const c=SEV[p.severity].hex;
   $("#ov-level").innerHTML=`· <span style="color:${c}">${SEV[p.severity].name}</span>`;
   $("#ov-host").textContent=p.host; $("#ov-name").textContent=p.name;
-  $("#ov-sent").innerHTML="Hệ thống đang gửi cảnh báo qua SMS / Email / Telegram…";
-  $("#overlay").classList.add("show");
+  $("#ov-sent").textContent="Hệ thống đang gửi cảnh báo qua SMS / Email / Telegram…";
+  $("#overlay").classList.add("show"); $("#ov-ack").focus();
 }
 function hideOverlay(){ $("#overlay").classList.remove("show"); ovEvent=null; }
 $("#ov-close").onclick=hideOverlay;
-$("#ov-ack").onclick=()=>ovEvent&&doAck(ovEvent,null);
+$("#ov-ack").onclick=()=>ovEvent&&doAck(ovEvent);
+document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&ovEvent&&!$("#dlg").open) hideOverlay(); });
 function updateOverlay(d){
   if(!ovEvent) return;
   const p=d.problems.find(x=>x.eventid===ovEvent);
-  if(!p||p.acked){ hideOverlay(); return; }
+  if(!p||p.acked||PENDING.get(ovEvent)?.done){ hideOverlay(); return; }
   $("#ov-sent").innerHTML=sentFor(d,p).replace(/<\/?span>/g,"")+` · đã kéo dài ${dur(d.time-p.since)}`;
 }
+
+// ── Nút "Tạo sự cố demo" ───────────────
+// Sau khi gây/khôi phục sự cố: cập nhật mỗi giây trong 20 giây để thấy sự cố hiện ra ngay
+function burst(n=20){ for(let i=1;i<=n;i++) setTimeout(tick,i*1000); }
+async function initDemo(){
+  try{
+    const r=await (await fetch("/api/demo")).json(); if(!r.enabled) return;
+    $("#demo-link").innerHTML=`<option value="random">Ngẫu nhiên</option>`+r.links.map(l=>`<option value="${esc(l.id)}">${esc(l.name)} (cổng ${esc(l.if)} trên ${esc(l.host)})</option>`).join("");
+    $("#demo-btn").hidden=false;
+  }catch(e){}
+}
+$("#demo-btn").onclick=()=>{ $("#demo-dlg").showModal(); $("#demo-go").focus(); };
+$("#demo-cancel").onclick=()=>$("#demo-dlg").close();
+$("#demo-form").onsubmit=async e=>{
+  e.preventDefault(); const go=$("#demo-go"); go.disabled=true;
+  try{ const r=await postJson("/api/demo/break",{link:$("#demo-link").value});
+    $("#demo-dlg").close(); toast(`Đã cắt ${r.link.name} (${r.link.host} ${r.link.if}) — Zabbix đang phát hiện…`,"ok"); burst();
+  }catch(err){ toast("Không tạo được sự cố: "+err.message); }
+  finally{ go.disabled=false; }
+};
+$("#demo-restore").onclick=async()=>{
+  const b=$("#demo-restore"); b.disabled=true;
+  try{ const r=await postJson("/api/demo/restore",{}); $("#demo-dlg").close(); toast(`Đã nối lại ${r.restored} tuyến`,"ok"); burst(); }
+  catch(err){ toast("Không khôi phục được: "+err.message); }
+  finally{ b.disabled=false; }
+};
+initDemo();
 
 async function tick(){
   try{
     const d=await (await fetch("/api/noc")).json();
-    $("#live").className="live"+(d.zabbix_error?" err":"");
-    $("#live span").textContent=d.zabbix_error?"Mất kết nối Zabbix":"LIVE";
+    connErr=d.zabbix_error?"MẤT KẾT NỐI ZABBIX":null;
+    if(!d.zabbix_error) lastOk=Date.now();
     if(d.hosts && location.hash==="#alarm" && !lastData && d.problems.length){
       showOverlay([...d.problems].sort((a,b)=>b.severity-a.severity)[0]); }
-    if(d.hosts){ lastData=d; drawIncident(d); drawMap(d); drawSpeeds(d); drawDevices(d); drawTraffic(d); drawProblems(d); drawKpis(d); notifyChanges(d); updateOverlay(d); }
+    if(d.hosts){ lastData=d; prunePending(d); drawIncident(d); drawMap(d); drawTopo(d); drawSpeeds(d); drawDevices(d); drawTraffic(d); drawProblems(d); drawKpis(d); notifyChanges(d); updateOverlay(d); if(DET) renderDetail(); }
     drawAlerts(d);
-  }catch(e){ $("#live").className="live err"; $("#live span").textContent="Mất kết nối gateway"; }
+  }catch(e){ connErr="MẤT KẾT NỐI GATEWAY"; }
+  drawLive();
 }
+$("#detail").addEventListener("close",()=>{ DET=null; });
+$("#det-close").onclick=()=>$("#detail").close();
+$("#detail").addEventListener("click",e=>{ if(e.target===e.currentTarget) e.currentTarget.close(); });   // bấm ra ngoài để đóng
+document.addEventListener("click",e=>{ const t=e.target.closest("[data-host],[data-link]"); if(!t) return;
+  if(t.dataset.host) openDetail("host",t.dataset.host); else openDetail("link",t.dataset.link); }, true);   // capture: popup Leaflet không chặn được
 tick(); setInterval(tick,5000);
 </script>
 </body>

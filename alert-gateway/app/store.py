@@ -36,6 +36,11 @@ CREATE TABLE IF NOT EXISTS inbox (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     payload TEXT NOT NULL, received_at REAL NOT NULL, done_at REAL
 );
+-- Email người nhận cảnh báo, thêm/xoá từ NOC Dashboard (cộng thêm SMTP_TO trong .env)
+CREATE TABLE IF NOT EXISTS recipients (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL, email TEXT NOT NULL UNIQUE COLLATE NOCASE, created_at REAL
+);
 CREATE INDEX IF NOT EXISTS ix_events_recv ON events(received_at);
 CREATE INDEX IF NOT EXISTS ix_deliveries_event ON deliveries(event_row);
 CREATE INDEX IF NOT EXISTS ix_deliveries_sent ON deliveries(sent_at);
@@ -43,6 +48,9 @@ CREATE INDEX IF NOT EXISTS ix_tickets_host_trigger ON tickets(host, trigger, ope
 CREATE INDEX IF NOT EXISTS ix_tickets_status ON tickets(status);
 CREATE INDEX IF NOT EXISTS ix_inbox_pending ON inbox(id) WHERE done_at IS NULL;
 """
+
+# Cột thêm vào bảng có sẵn (DB cũ trong volume): người nhận xử lý và người báo đã khắc phục
+TICKET_COLUMNS = {"ack_by": "TEXT", "ack_at": "REAL", "resolved_by": "TEXT"}
 
 
 class Store:
@@ -54,6 +62,11 @@ class Store:
             self.conn.execute("PRAGMA journal_mode=WAL")
             self.conn.execute("PRAGMA synchronous=NORMAL")
             self.conn.executescript(SCHEMA)
+            have = {r[1] for r in self.conn.execute("PRAGMA table_info(tickets)")}
+            for col, typ in TICKET_COLUMNS.items():
+                if col not in have:
+                    self.conn.execute(f"ALTER TABLE tickets ADD COLUMN {col} {typ}")
+            self.conn.commit()
 
     def _exec(self, sql: str, args: tuple = ()) -> sqlite3.Cursor:
         with self.lock:
@@ -145,6 +158,38 @@ class Store:
     def close_ticket(self, event_id: str) -> None:
         self._exec("UPDATE tickets SET status='CLOSED', closed_at=? WHERE event_id=? AND status='OPEN'",
                    (time.time(), event_id))
+
+    def set_ack(self, event_id: str, by: str) -> None:
+        self._exec("UPDATE tickets SET ack_by=?, ack_at=? WHERE event_id=?", (by, time.time(), event_id))
+
+    def set_resolved_by(self, event_id: str, by: str) -> None:
+        self._exec("UPDATE tickets SET resolved_by=? WHERE event_id=?", (by, event_id))
+
+    def tickets_by_events(self, event_ids: list[str]) -> dict[str, dict]:
+        if not event_ids:
+            return {}
+        rows = self._all(f"SELECT * FROM tickets WHERE event_id IN ({','.join('?' * len(event_ids))})",
+                         tuple(event_ids))
+        return {r["event_id"]: r for r in rows}
+
+    # ---- người nhận email ----
+    def list_recipients(self) -> list[dict]:
+        return self._all("SELECT id, name, email, created_at FROM recipients ORDER BY id")
+
+    def recipient_emails(self) -> list[str]:
+        return [r["email"] for r in self.list_recipients()]
+
+    def add_recipient(self, name: str, email: str) -> dict | None:
+        """None nếu email đã có trong danh sách."""
+        try:
+            rid = self._exec("INSERT INTO recipients(name, email, created_at) VALUES(?,?,?)",
+                             (name, email, time.time())).lastrowid
+        except sqlite3.IntegrityError:
+            return None
+        return self._one("SELECT id, name, email, created_at FROM recipients WHERE id=?", (rid,))
+
+    def delete_recipient(self, rid: int) -> bool:
+        return self._exec("DELETE FROM recipients WHERE id=?", (rid,)).rowcount > 0
 
     def open_ticket_events(self, host: str, trigger: str, exclude_event: str) -> list[str]:
         """event_id của các phiếu còn OPEN cho cùng host+trigger (trừ event đang xét)."""

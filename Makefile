@@ -2,8 +2,9 @@
 
 up:            ## Khởi động toàn bộ hệ thống
 	@test -f .env || { cp .env.example .env && \
-	  sed -i.bak "s/^GATEWAY_TOKEN=.*/GATEWAY_TOKEN=$$(openssl rand -hex 24)/" .env && rm -f .env.bak && \
-	  echo 'Đã tạo .env với GATEWAY_TOKEN ngẫu nhiên'; }
+	  sed -i.bak -e "s/^GATEWAY_TOKEN=.*/GATEWAY_TOKEN=$$(openssl rand -hex 24)/" \
+	    -e "s/^DEMO_TOKEN=.*/DEMO_TOKEN=$$(openssl rand -hex 24)/" .env && rm -f .env.bak && \
+	  echo 'Đã tạo .env với GATEWAY_TOKEN, DEMO_TOKEN ngẫu nhiên'; }
 	docker compose up -d --build
 
 bootstrap:     ## Cấu hình Zabbix (template, host, cảnh báo)

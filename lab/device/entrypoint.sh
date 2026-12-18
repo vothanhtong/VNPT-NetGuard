@@ -10,6 +10,17 @@ sed -e "s|__COMMUNITY__|${SNMP_COMMUNITY:-netguard}|" \
 # Số ONU khai báo trên OLT (0 = không phải OLT)
 mkdir -p /etc/netguard && echo "${ONU_TOTAL:-0}" > /etc/netguard/onu_total
 
+# Điều khiển demo (nút "Tạo sự cố demo" trên NOC Dashboard): chỉ bật khi có CTL_TOKEN,
+# chỉ nghe trên IP mạng quản lý (eth0), CGI chỉ nhận lệnh từ IP gateway (CTL_ALLOW).
+if [ -n "${CTL_TOKEN:-}" ]; then
+  printf '%s' "$CTL_TOKEN" > /etc/netguard/ctl_token
+  printf '%s' "${CTL_ALLOW:-172.30.0.14}" > /etc/netguard/ctl_allow
+  chmod 600 /etc/netguard/ctl_token
+  mgmt_ip=$(ip -4 -o addr show eth0 | awk '{print $4}' | cut -d/ -f1)
+  busybox-extras httpd -p "${mgmt_ip}:8088" -h /srv/ctl
+fi
+unset CTL_TOKEN
+
 # iperf3 server: cổng 5201 cho kịch bản băng thông, 5202 cho lưu lượng nền
 iperf3 -s -D
 iperf3 -s -D -p 5202

@@ -14,6 +14,10 @@ x-device: &device
 
 x-device-env: &device-env
   SNMP_COMMUNITY: ${SNMP_COMMUNITY:-netguard}
+  # Nút "Tạo sự cố demo": thiết bị chỉ nhận lệnh bật/tắt cổng từ alert-gateway kèm token này.
+  # DEMO_TOKEN trống = tắt tính năng.
+  CTL_TOKEN: ${DEMO_TOKEN:-}
+  CTL_ALLOW: 172.30.0.14
 
 services:
   # ───────────────────────── Lớp NMS ─────────────────────────

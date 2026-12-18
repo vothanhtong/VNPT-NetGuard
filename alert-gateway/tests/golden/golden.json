@@ -20,7 +20,7 @@
   }
  },
  "api": {
-  "alerts_html": "<!doctype html><html lang=\"vi\"><head><meta charset=\"utf-8\">\n<meta http-equiv=\"refresh\" content=\"10\"><title>NetGuard Alert Gateway</title>\n<style>body{font:14px system-ui;margin:24px;color:#222}table{border-collapse:collapse;width:100%;margin-bottom:28px}\ntd,th{border-bottom:1px solid #ddd;padding:6px 8px;text-align:left}th{background:#f4f4f4}\ntr.problem td:nth-child(3){color:#c0392b;font-weight:600}tr.resolved td:nth-child(3){color:#27ae60;font-weight:600}</style></head>\n<body><h2>VNPT-NetGuard · Alert Gateway</h2>\n<p>Phiếu đang mở: <b>12</b> · MTTR: <b><t></b> · Độ trễ gửi: email: TB <ms> · sms: TB <ms> · telegram: TB <ms> · telegram-storm: TB <ms></p>\n<h3>Phiếu sự cố</h3><table><tr><th>Ticket</th><th>Trạng thái</th><th>Mức</th><th>Thiết bị</th><th>Sự cố</th>\n<th>Mở</th><th>Đóng</th><th>Thời gian</th></tr><tr><td>#18</td><td>OPEN</td><td>MINOR</td><td>olt-nt01</td><td>Sự cố storm 5</td><td><t></td><td>-</td><td><s></td></tr><tr><td>#17</td><td>OPEN</td><td>MINOR</td><td>olt-nt01</td><td>Sự cố storm 4</td><td><t></td><td>-</td><td><s></td></tr><tr><td>#16</td><td>OPEN</td><td>MINOR</td><td>olt-nt01</td><td>Sự cố storm 3</td><td><t></td><td>-</td><td><s></td></tr><tr><td>#15</td><td>OPEN</td><td>MINOR</td><td>olt-nt01</td><td>Sự cố storm 2</td><td><t></td><td>-</td><td><s></td></tr><tr><td>#14</td><td>OPEN</td><td>MINOR</td><td>olt-nt01</td><td>Sự cố storm 1</td><td><t></td><td>-</td><td><s></td></tr><tr><td>#13</td><td>OPEN</td><td>MINOR</td><td>olt-nt01</td><td>Sự cố storm 0</td><td><t></td><td>-</td><td><s></td></tr><tr><td>#12</td><td>CLOSED</td><td>WARNING</td><td>asw-nd01</td><td>Mất gói ICMP cao trên asw-nd01</td><td><t></td><td><t></td><td><s></td></tr><tr><td>#11</td><td>CLOSED</td><td>WARNING</td><td>asw-nd01</td><td>Mất gói ICMP cao trên asw-nd01</td><td><t></td><td><t></td><td><s></td></tr><tr><td>#10</td><td>CLOSED</td><td>WARNING</td><td>asw-nd01</td><td>Mất gói ICMP cao trên asw-nd01</td><td><t></td><td><t></td><td><s></td></tr><tr><td>#9</td><td>CLOSED</td><td>WARNING</td><td>asw-nd01</td><td>Mất gói ICMP cao trên asw-nd01</td><td><t></td><td><t></td><td><s></td></tr><tr><td>#8</td><td>OPEN</td><td>INFO</td><td>core-nt01</td><td>Thông tin</td><td><t></td><td>-</td><td><s></td></tr><tr><td>#7</td><td>OPEN</td><td>MAJOR</td><td>core-nt01</td><td>CPU core-nt01 vượt ngưỡng 80%</td><td><t></td><td>-</td><td><s></td></tr><tr><td>#6</td><td>OPEN</td><td>MINOR</td><td>core-nt01</td><td>RAM core-nt01 vượt ngưỡng 85%</td><td><t></td><td>-</td><td><s></td></tr><tr><td>#5</td><td>OPEN</td><td>MAJOR</td><td>agg-nh01</td><td>Interface eth1 trên agg-nh01 bị DOWN</td><td><t></td><td>-</td><td><s></td></tr><tr><td>#4</td><td>OPEN</td><td>WARNING</td><td>agg-nt01</td><td>Băng thông interface eth2 trên agg-nt01 vượt ngưỡng</td><td><t></td><td>-</td><td><s></td></tr><tr><td>#3</td><td>CLOSED</td><td>MAJOR</td><td>agg-nh01</td><td>Interface eth3 trên agg-nh01 bị DOWN</td><td><t></td><td><t></td><td><s></td></tr><tr><td>#2</td><td>CLOSED</td><td>CRITICAL</td><td>olt-vg01</td><td>Thiết bị olt-vg01 mất kết nối (không phản hồi ICMP)</td><td><t></td><td><t></td><td><s></td></tr><tr><td>#1</td><td>OPEN</td><td>INFO</td><td>olt-vg01</td><td>Thông tin</td><td><t></td><td>-</td><td><s></td></tr></table>\n<h3>Sự kiện cảnh báo</h3><table><tr><th>Nhận lúc</th><th>Mức</th><th>Trạng thái</th><th>Thiết bị</th><th>Sự cố</th>\n<th>Lọc</th><th>Kênh gửi</th></tr><tr class='problem'><td><t></td><td>MINOR</td><td>PROBLEM</td><td>olt-nt01</td><td>Sự cố storm 5</td><td>storm</td><td></td></tr><tr class='problem'><td><t></td><td>MINOR</td><td>PROBLEM</td><td>olt-nt01</td><td>Sự cố storm 4</td><td>storm</td><td></td></tr><tr class='problem'><td><t></td><td>MINOR</td><td>PROBLEM</td><td>olt-nt01</td><td>Sự cố storm 3</td><td>storm</td><td></td></tr><tr class='problem'><td><t></td><td>MINOR</td><td>PROBLEM</td><td>olt-nt01</td><td>Sự cố storm 2</td><td>storm</td><td></td></tr><tr class='problem'><td><t></td><td>MINOR</td><td>PROBLEM</td><td>olt-nt01</td><td>Sự cố storm 1</td><td>storm</td><td></td></tr><tr class='problem'><td><t></td><td>MINOR</td><td>PROBLEM</td><td>olt-nt01</td><td>Sự cố storm 0</td><td>storm</td><td></td></tr><tr class='resolved'><td><t></td><td>WARNING</td><td>RESOLVED</td><td>asw-nd01</td><td>Mất gói ICMP cao trên asw-nd01</td><td>not-notified</td><td></td></tr><tr class='problem'><td><t></td><td>WARNING</td><td>PROBLEM</td><td>asw-nd01</td><td>Mất gói ICMP cao trên asw-nd01</td><td>flapping</td><td></td></tr><tr class='resolved'><td><t></td><td>WARNING</td><td>RESOLVED</td><td>asw-nd01</td><td>Mất gói ICMP cao trên asw-nd01</td><td>not-notified</td><td></td></tr><tr class='problem'><td><t></td><td>WARNING</td><td>PROBLEM</td><td>asw-nd01</td><td>Mất gói ICMP cao trên asw-nd01</td><td>storm</td><td>telegram-storm:ok(<ms>)</td></tr><tr class='resolved'><td><t></td><td>WARNING</td><td>RESOLVED</td><td>asw-nd01</td><td>Mất gói ICMP cao trên asw-nd01</td><td></td><td>email:ok(<ms>)</td></tr><tr class='problem'><td><t></td><td>WARNING</td><td>PROBLEM</td><td>asw-nd01</td><td>Mất gói ICMP cao trên asw-nd01</td><td></td><td>email:ok(<ms>)</td></tr><tr class='resolved'><td><t></td><td>WARNING</td><td>RESOLVED</td><td>asw-nd01</td><td>Mất gói ICMP cao trên asw-nd01</td><td></td><td>email:ok(<ms>)</td></tr><tr class='problem'><td><t></td><td>WARNING</td><td>PROBLEM</td><td>asw-nd01</td><td>Mất gói ICMP cao trên asw-nd01</td><td></td><td>email:ok(<ms>)</td></tr><tr class='problem'><td><t></td><td>INFO</td><td>PROBLEM</td><td>core-nt01</td><td>Thông tin</td><td></td><td></td></tr><tr class='resolved'><td><t></td><td>CRITICAL</td><td>RESOLVED</td><td>x</td><td>không có phiếu</td><td>not-notified</td><td></td></tr><tr class='problem'><td><t></td><td>MAJOR</td><td>PROBLEM</td><td>core-nt01</td><td>CPU core-nt01 vượt ngưỡng 80%</td><td></td><td>telegram:failed(<ms>) email:ok(<ms>)</td></tr><tr class='problem'><td><t></td><td>MINOR</td><td>PROBLEM</td><td>core-nt01</td><td>RAM core-nt01 vượt ngưỡng 85%</td><td></td><td>telegram:ok(<ms>) email:ok(<ms>)</td></tr><tr class='problem'><td><t></td><td>MAJOR</td><td>PROBLEM</td><td>agg-nh01</td><td>Interface eth1 trên agg-nh01 bị DOWN</td><td></td><td>telegram:ok(<ms>) sms:ok(<ms>) email:ok(<ms>)</td></tr><tr class='problem'><td><t></td><td>WARNING</td><td>PROBLEM</td><td>agg-nt01</td><td>Băng thông interface eth2 trên agg-nt01 vượt ngưỡng</td><td></td><td>email:ok(<ms>)</td></tr><tr class='resolved'><td><t></td><td>CRITICAL</td><td>RESOLVED</td><td>olt-vg01</td><td>Thiết bị olt-vg01 mất kết nối (không phản hồi ICMP)</td><td></td><td>sms:ok(<ms>) telegram:ok(<ms>) email:ok(<ms>)</td></tr><tr class='problem'><td><t></td><td>CRITICAL</td><td>PROBLEM ⏫</td><td>olt-vg01</td><td>Thiết bị olt-vg01 mất kết nối (không phản hồi ICMP)</td><td></td><td>sms:ok(<ms>) telegram:ok(<ms>)</td></tr><tr class='resolved'><td><t></td><td>MAJOR</td><td>RESOLVED</td><td>agg-nh01</td><td>Interface eth3 trên agg-nh01 bị DOWN</td><td></td><td>telegram:ok(<ms>) sms:ok(<ms>) email:ok(<ms>)</td></tr><tr class='problem'><td><t></td><td>MAJOR</td><td>PROBLEM</td><td>agg-nh01</td><td>Interface eth3 trên agg-nh01 bị DOWN</td><td>duplicate</td><td></td></tr><tr class='problem'><td><t></td><td>MAJOR</td><td>PROBLEM</td><td>agg-nh01</td><td>Interface eth3 trên agg-nh01 bị DOWN</td><td></td><td>telegram:ok(<ms>) sms:ok(<ms>) email:ok(<ms>)</td></tr><tr class='problem'><td><t></td><td>CRITICAL</td><td>PROBLEM</td><td>olt-vg01</td><td>Thiết bị olt-vg01 mất kết nối (không phản hồi ICMP)</td><td>retry</td><td></td></tr><tr class='problem'><td><t></td><td>CRITICAL</td><td>PROBLEM</td><td>olt-vg01</td><td>Thiết bị olt-vg01 mất kết nối (không phản hồi ICMP)</td><td></td><td>sms:ok(<ms>) telegram:ok(<ms>) email:ok(<ms>)</td></tr><tr class='problem'><td><t></td><td>INFO</td><td>PROBLEM</td><td>olt-vg01</td><td>Thông tin</td><td></td><td></td></tr></table></body></html>",
+  "alerts_html": "<!doctype html><html lang=\"vi\"><head><meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<meta http-equiv=\"refresh\" content=\"10\"><title>NetGuard Alert Gateway</title>\n<link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;600&family=Fira+Sans:wght@400;600;700&display=swap\">\n<style>:root{--bg:#0F172A;--card:#1B2336;--line:#334155;--fg:#F8FAFC;--muted:#94A3B8;\n--mono:\"Fira Code\",ui-monospace,Menlo,monospace}\nhtml{color-scheme:dark}\nbody{font:15px/1.5 \"Fira Sans\",system-ui,sans-serif;margin:0;padding:20px 24px;background:var(--bg);color:var(--fg)}\nh2{margin:0 0 4px;font-size:20px}h3{margin:24px 0 8px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}\n.sum{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px}\n.sum span{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 12px;color:var(--muted);font-size:13px}\n.sum b{color:var(--fg);font-family:var(--mono)}\na{color:#93C5FD}\n.wrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:14px}\ntable{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}\ntd,th{border-bottom:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}\nth{color:var(--muted);font-weight:600;font-size:13px;background:var(--card)}\ntr:last-child td{border-bottom:0}tr:hover td{background:#222B40}\ntd:first-child,td:nth-child(6),td:nth-child(7){font-family:var(--mono);font-size:13px;white-space:nowrap}\ntr.problem td:nth-child(3){color:#FCA5A5;font-weight:700}tr.resolved td:nth-child(3){color:#86EFAC;font-weight:700}</style></head>\n<body><h2>VNPT-NetGuard · Alert Gateway</h2>\n<div class=\"sum\"><span>Phiếu đang mở: <b>12</b></span><span>MTTR: <b><t></b></span>\n<span>Độ trễ gửi: email: TB <ms> · sms: TB <ms> · telegram: TB <ms> · telegram-storm: TB <ms></span><span><a href=\"/\">← NOC Dashboard</a> · tự làm mới mỗi 10 giây</span></div>\n<h3>Phiếu sự cố</h3><div class=\"wrap\"><table><tr><th>Ticket</th><th>Trạng thái</th><th>Mức</th><th>Thiết bị</th><th>Sự cố</th>\n<th>Mở</th><th>Đóng</th><th>Thời gian</th></tr><tr><td>#18</td><td>OPEN</td><td>MINOR</td><td>olt-nt01</td><td>Sự cố storm 5</td><td><t></td><td>-</td><td><s></td></tr><tr><td>#17</td><td>OPEN</td><td>MINOR</td><td>olt-nt01</td><td>Sự cố storm 4</td><td><t></td><td>-</td><td><s></td></tr><tr><td>#16</td><td>OPEN</td><td>MINOR</td><td>olt-nt01</td><td>Sự cố storm 3</td><td><t></td><td>-</td><td><s></td></tr><tr><td>#15</td><td>OPEN</td><td>MINOR</td><td>olt-nt01</td><td>Sự cố storm 2</td><td><t></td><td>-</td><td><s></td></tr><tr><td>#14</td><td>OPEN</td><td>MINOR</td><td>olt-nt01</td><td>Sự cố storm 1</td><td><t></td><td>-</td><td><s></td></tr><tr><td>#13</td><td>OPEN</td><td>MINOR</td><td>olt-nt01</td><td>Sự cố storm 0</td><td><t></td><td>-</td><td><s></td></tr><tr><td>#12</td><td>CLOSED</td><td>WARNING</td><td>asw-nd01</td><td>Mất gói ICMP cao trên asw-nd01</td><td><t></td><td><t></td><td><s></td></tr><tr><td>#11</td><td>CLOSED</td><td>WARNING</td><td>asw-nd01</td><td>Mất gói ICMP cao trên asw-nd01</td><td><t></td><td><t></td><td><s></td></tr><tr><td>#10</td><td>CLOSED</td><td>WARNING</td><td>asw-nd01</td><td>Mất gói ICMP cao trên asw-nd01</td><td><t></td><td><t></td><td><s></td></tr><tr><td>#9</td><td>CLOSED</td><td>WARNING</td><td>asw-nd01</td><td>Mất gói ICMP cao trên asw-nd01</td><td><t></td><td><t></td><td><s></td></tr><tr><td>#8</td><td>OPEN</td><td>INFO</td><td>core-nt01</td><td>Thông tin</td><td><t></td><td>-</td><td><s></td></tr><tr><td>#7</td><td>OPEN</td><td>MAJOR</td><td>core-nt01</td><td>CPU core-nt01 vượt ngưỡng 80%</td><td><t></td><td>-</td><td><s></td></tr><tr><td>#6</td><td>OPEN</td><td>MINOR</td><td>core-nt01</td><td>RAM core-nt01 vượt ngưỡng 85%</td><td><t></td><td>-</td><td><s></td></tr><tr><td>#5</td><td>OPEN</td><td>MAJOR</td><td>agg-nh01</td><td>Interface eth1 trên agg-nh01 bị DOWN</td><td><t></td><td>-</td><td><s></td></tr><tr><td>#4</td><td>OPEN</td><td>WARNING</td><td>agg-nt01</td><td>Băng thông interface eth2 trên agg-nt01 vượt ngưỡng</td><td><t></td><td>-</td><td><s></td></tr><tr><td>#3</td><td>CLOSED</td><td>MAJOR</td><td>agg-nh01</td><td>Interface eth3 trên agg-nh01 bị DOWN</td><td><t></td><td><t></td><td><s></td></tr><tr><td>#2</td><td>CLOSED</td><td>CRITICAL</td><td>olt-vg01</td><td>Thiết bị olt-vg01 mất kết nối (không phản hồi ICMP)</td><td><t></td><td><t></td><td><s></td></tr><tr><td>#1</td><td>OPEN</td><td>INFO</td><td>olt-vg01</td><td>Thông tin</td><td><t></td><td>-</td><td><s></td></tr></table></div>\n<h3>Sự kiện cảnh báo</h3><div class=\"wrap\"><table><tr><th>Nhận lúc</th><th>Mức</th><th>Trạng thái</th><th>Thiết bị</th><th>Sự cố</th>\n<th>Lọc</th><th>Kênh gửi</th></tr><tr class='problem'><td><t></td><td>MINOR</td><td>PROBLEM</td><td>olt-nt01</td><td>Sự cố storm 5</td><td>storm</td><td></td></tr><tr class='problem'><td><t></td><td>MINOR</td><td>PROBLEM</td><td>olt-nt01</td><td>Sự cố storm 4</td><td>storm</td><td></td></tr><tr class='problem'><td><t></td><td>MINOR</td><td>PROBLEM</td><td>olt-nt01</td><td>Sự cố storm 3</td><td>storm</td><td></td></tr><tr class='problem'><td><t></td><td>MINOR</td><td>PROBLEM</td><td>olt-nt01</td><td>Sự cố storm 2</td><td>storm</td><td></td></tr><tr class='problem'><td><t></td><td>MINOR</td><td>PROBLEM</td><td>olt-nt01</td><td>Sự cố storm 1</td><td>storm</td><td></td></tr><tr class='problem'><td><t></td><td>MINOR</td><td>PROBLEM</td><td>olt-nt01</td><td>Sự cố storm 0</td><td>storm</td><td></td></tr><tr class='resolved'><td><t></td><td>WARNING</td><td>RESOLVED</td><td>asw-nd01</td><td>Mất gói ICMP cao trên asw-nd01</td><td>not-notified</td><td></td></tr><tr class='problem'><td><t></td><td>WARNING</td><td>PROBLEM</td><td>asw-nd01</td><td>Mất gói ICMP cao trên asw-nd01</td><td>flapping</td><td></td></tr><tr class='resolved'><td><t></td><td>WARNING</td><td>RESOLVED</td><td>asw-nd01</td><td>Mất gói ICMP cao trên asw-nd01</td><td>not-notified</td><td></td></tr><tr class='problem'><td><t></td><td>WARNING</td><td>PROBLEM</td><td>asw-nd01</td><td>Mất gói ICMP cao trên asw-nd01</td><td>storm</td><td>telegram-storm:ok(<ms>)</td></tr><tr class='resolved'><td><t></td><td>WARNING</td><td>RESOLVED</td><td>asw-nd01</td><td>Mất gói ICMP cao trên asw-nd01</td><td></td><td>email:ok(<ms>)</td></tr><tr class='problem'><td><t></td><td>WARNING</td><td>PROBLEM</td><td>asw-nd01</td><td>Mất gói ICMP cao trên asw-nd01</td><td></td><td>email:ok(<ms>)</td></tr><tr class='resolved'><td><t></td><td>WARNING</td><td>RESOLVED</td><td>asw-nd01</td><td>Mất gói ICMP cao trên asw-nd01</td><td></td><td>email:ok(<ms>)</td></tr><tr class='problem'><td><t></td><td>WARNING</td><td>PROBLEM</td><td>asw-nd01</td><td>Mất gói ICMP cao trên asw-nd01</td><td></td><td>email:ok(<ms>)</td></tr><tr class='problem'><td><t></td><td>INFO</td><td>PROBLEM</td><td>core-nt01</td><td>Thông tin</td><td></td><td></td></tr><tr class='resolved'><td><t></td><td>CRITICAL</td><td>RESOLVED</td><td>x</td><td>không có phiếu</td><td>not-notified</td><td></td></tr><tr class='problem'><td><t></td><td>MAJOR</td><td>PROBLEM</td><td>core-nt01</td><td>CPU core-nt01 vượt ngưỡng 80%</td><td></td><td>telegram:failed(<ms>) email:ok(<ms>)</td></tr><tr class='problem'><td><t></td><td>MINOR</td><td>PROBLEM</td><td>core-nt01</td><td>RAM core-nt01 vượt ngưỡng 85%</td><td></td><td>telegram:ok(<ms>) email:ok(<ms>)</td></tr><tr class='problem'><td><t></td><td>MAJOR</td><td>PROBLEM</td><td>agg-nh01</td><td>Interface eth1 trên agg-nh01 bị DOWN</td><td></td><td>telegram:ok(<ms>) sms:ok(<ms>) email:ok(<ms>)</td></tr><tr class='problem'><td><t></td><td>WARNING</td><td>PROBLEM</td><td>agg-nt01</td><td>Băng thông interface eth2 trên agg-nt01 vượt ngưỡng</td><td></td><td>email:ok(<ms>)</td></tr><tr class='resolved'><td><t></td><td>CRITICAL</td><td>RESOLVED</td><td>olt-vg01</td><td>Thiết bị olt-vg01 mất kết nối (không phản hồi ICMP)</td><td></td><td>sms:ok(<ms>) telegram:ok(<ms>) email:ok(<ms>)</td></tr><tr class='problem'><td><t></td><td>CRITICAL</td><td>PROBLEM ⏫</td><td>olt-vg01</td><td>Thiết bị olt-vg01 mất kết nối (không phản hồi ICMP)</td><td></td><td>sms:ok(<ms>) telegram:ok(<ms>)</td></tr><tr class='resolved'><td><t></td><td>MAJOR</td><td>RESOLVED</td><td>agg-nh01</td><td>Interface eth3 trên agg-nh01 bị DOWN</td><td></td><td>telegram:ok(<ms>) sms:ok(<ms>) email:ok(<ms>)</td></tr><tr class='problem'><td><t></td><td>MAJOR</td><td>PROBLEM</td><td>agg-nh01</td><td>Interface eth3 trên agg-nh01 bị DOWN</td><td>duplicate</td><td></td></tr><tr class='problem'><td><t></td><td>MAJOR</td><td>PROBLEM</td><td>agg-nh01</td><td>Interface eth3 trên agg-nh01 bị DOWN</td><td></td><td>telegram:ok(<ms>) sms:ok(<ms>) email:ok(<ms>)</td></tr><tr class='problem'><td><t></td><td>CRITICAL</td><td>PROBLEM</td><td>olt-vg01</td><td>Thiết bị olt-vg01 mất kết nối (không phản hồi ICMP)</td><td>retry</td><td></td></tr><tr class='problem'><td><t></td><td>CRITICAL</td><td>PROBLEM</td><td>olt-vg01</td><td>Thiết bị olt-vg01 mất kết nối (không phản hồi ICMP)</td><td></td><td>sms:ok(<ms>) telegram:ok(<ms>) email:ok(<ms>)</td></tr><tr class='problem'><td><t></td><td>INFO</td><td>PROBLEM</td><td>olt-vg01</td><td>Thông tin</td><td></td><td></td></tr></table></div></body></html>",
   "events": [
    {
     "deliveries": [],
@@ -788,6 +788,8 @@
   },
   "tickets": [
    {
+    "ack_at": null,
+    "ack_by": null,
     "closed_at": null,
     "duration_s": "<t>",
     "event_id": "305",
@@ -796,10 +798,13 @@
     "level": "MINOR",
     "notified": 0,
     "opened_at": "<t>",
+    "resolved_by": null,
     "status": "OPEN",
     "trigger": "Sự cố storm 5"
    },
    {
+    "ack_at": null,
+    "ack_by": null,
     "closed_at": null,
     "duration_s": "<t>",
     "event_id": "304",
@@ -808,10 +813,13 @@
     "level": "MINOR",
     "notified": 0,
     "opened_at": "<t>",
+    "resolved_by": null,
     "status": "OPEN",
     "trigger": "Sự cố storm 4"
    },
    {
+    "ack_at": null,
+    "ack_by": null,
     "closed_at": null,
     "duration_s": "<t>",
     "event_id": "303",
@@ -820,10 +828,13 @@
     "level": "MINOR",
     "notified": 0,
     "opened_at": "<t>",
+    "resolved_by": null,
     "status": "OPEN",
     "trigger": "Sự cố storm 3"
    },
    {
+    "ack_at": null,
+    "ack_by": null,
     "closed_at": null,
     "duration_s": "<t>",
     "event_id": "302",
@@ -832,10 +843,13 @@
     "level": "MINOR",
     "notified": 0,
     "opened_at": "<t>",
+    "resolved_by": null,
     "status": "OPEN",
     "trigger": "Sự cố storm 2"
    },
    {
+    "ack_at": null,
+    "ack_by": null,
     "closed_at": null,
     "duration_s": "<t>",
     "event_id": "301",
@@ -844,10 +858,13 @@
     "level": "MINOR",
     "notified": 0,
     "opened_at": "<t>",
+    "resolved_by": null,
     "status": "OPEN",
     "trigger": "Sự cố storm 1"
    },
    {
+    "ack_at": null,
+    "ack_by": null,
     "closed_at": null,
     "duration_s": "<t>",
     "event_id": "300",
@@ -856,10 +873,13 @@
     "level": "MINOR",
     "notified": 0,
     "opened_at": "<t>",
+    "resolved_by": null,
     "status": "OPEN",
     "trigger": "Sự cố storm 0"
    },
    {
+    "ack_at": null,
+    "ack_by": null,
     "closed_at": "<t>",
     "duration_s": "<t>",
     "event_id": "203",
@@ -868,10 +888,13 @@
     "level": "WARNING",
     "notified": 0,
     "opened_at": "<t>",
+    "resolved_by": null,
     "status": "CLOSED",
     "trigger": "Mất gói ICMP cao trên asw-nd01"
    },
    {
+    "ack_at": null,
+    "ack_by": null,
     "closed_at": "<t>",
     "duration_s": "<t>",
     "event_id": "202",
@@ -880,10 +903,13 @@
     "level": "WARNING",
     "notified": 0,
     "opened_at": "<t>",
+    "resolved_by": null,
     "status": "CLOSED",
     "trigger": "Mất gói ICMP cao trên asw-nd01"
    },
    {
+    "ack_at": null,
+    "ack_by": null,
     "closed_at": "<t>",
     "duration_s": "<t>",
     "event_id": "201",
@@ -892,10 +918,13 @@
     "level": "WARNING",
     "notified": 1,
     "opened_at": "<t>",
+    "resolved_by": null,
     "status": "CLOSED",
     "trigger": "Mất gói ICMP cao trên asw-nd01"
    },
    {
+    "ack_at": null,
+    "ack_by": null,
     "closed_at": "<t>",
     "duration_s": "<t>",
     "event_id": "200",
@@ -904,10 +933,13 @@
     "level": "WARNING",
     "notified": 1,
     "opened_at": "<t>",
+    "resolved_by": null,
     "status": "CLOSED",
     "trigger": "Mất gói ICMP cao trên asw-nd01"
    },
    {
+    "ack_at": null,
+    "ack_by": null,
     "closed_at": null,
     "duration_s": "<t>",
     "event_id": "108",
@@ -916,10 +948,13 @@
     "level": "INFO",
     "notified": 0,
     "opened_at": "<t>",
+    "resolved_by": null,
     "status": "OPEN",
     "trigger": "Thông tin"
    },
    {
+    "ack_at": null,
+    "ack_by": null,
     "closed_at": null,
     "duration_s": "<t>",
     "event_id": "107",
@@ -928,10 +963,13 @@
     "level": "MAJOR",
     "notified": 1,
     "opened_at": "<t>",
+    "resolved_by": null,
     "status": "OPEN",
     "trigger": "CPU core-nt01 vượt ngưỡng 80%"
    },
    {
+    "ack_at": null,
+    "ack_by": null,
     "closed_at": null,
     "duration_s": "<t>",
     "event_id": "106",
@@ -940,10 +978,13 @@
     "level": "MINOR",
     "notified": 1,
     "opened_at": "<t>",
+    "resolved_by": null,
     "status": "OPEN",
     "trigger": "RAM core-nt01 vượt ngưỡng 85%"
    },
    {
+    "ack_at": null,
+    "ack_by": null,
     "closed_at": null,
     "duration_s": "<t>",
     "event_id": "105",
@@ -952,10 +993,13 @@
     "level": "MAJOR",
     "notified": 1,
     "opened_at": "<t>",
+    "resolved_by": null,
     "status": "OPEN",
     "trigger": "Interface eth1 trên agg-nh01 bị DOWN"
    },
    {
+    "ack_at": null,
+    "ack_by": null,
     "closed_at": null,
     "duration_s": "<t>",
     "event_id": "104",
@@ -964,10 +1008,13 @@
     "level": "WARNING",
     "notified": 1,
     "opened_at": "<t>",
+    "resolved_by": null,
     "status": "OPEN",
     "trigger": "Băng thông interface eth2 trên agg-nt01 vượt ngưỡng"
    },
    {
+    "ack_at": null,
+    "ack_by": null,
     "closed_at": "<t>",
     "duration_s": "<t>",
     "event_id": "102",
@@ -976,10 +1023,13 @@
     "level": "MAJOR",
     "notified": 1,
     "opened_at": "<t>",
+    "resolved_by": null,
     "status": "CLOSED",
     "trigger": "Interface eth3 trên agg-nh01 bị DOWN"
    },
    {
+    "ack_at": null,
+    "ack_by": null,
     "closed_at": "<t>",
     "duration_s": "<t>",
     "event_id": "101",
@@ -988,10 +1038,13 @@
     "level": "CRITICAL",
     "notified": 1,
     "opened_at": "<t>",
+    "resolved_by": null,
     "status": "CLOSED",
     "trigger": "Thiết bị olt-vg01 mất kết nối (không phản hồi ICMP)"
    },
    {
+    "ack_at": null,
+    "ack_by": null,
     "closed_at": null,
     "duration_s": "<t>",
     "event_id": "0",
@@ -1000,12 +1053,15 @@
     "level": "INFO",
     "notified": 0,
     "opened_at": "<t>",
+    "resolved_by": null,
     "status": "OPEN",
     "trigger": "Thông tin"
    }
   ],
   "tickets_open": [
    {
+    "ack_at": null,
+    "ack_by": null,
     "closed_at": null,
     "duration_s": "<t>",
     "event_id": "305",
@@ -1014,10 +1070,13 @@
     "level": "MINOR",
     "notified": 0,
     "opened_at": "<t>",
+    "resolved_by": null,
     "status": "OPEN",
     "trigger": "Sự cố storm 5"
    },
    {
+    "ack_at": null,
+    "ack_by": null,
     "closed_at": null,
     "duration_s": "<t>",
     "event_id": "304",
@@ -1026,10 +1085,13 @@
     "level": "MINOR",
     "notified": 0,
     "opened_at": "<t>",
+    "resolved_by": null,
     "status": "OPEN",
     "trigger": "Sự cố storm 4"
    },
    {
+    "ack_at": null,
+    "ack_by": null,
     "closed_at": null,
     "duration_s": "<t>",
     "event_id": "303",
@@ -1038,10 +1100,13 @@
     "level": "MINOR",
     "notified": 0,
     "opened_at": "<t>",
+    "resolved_by": null,
     "status": "OPEN",
     "trigger": "Sự cố storm 3"
    },
    {
+    "ack_at": null,
+    "ack_by": null,
     "closed_at": null,
     "duration_s": "<t>",
     "event_id": "302",
@@ -1050,10 +1115,13 @@
     "level": "MINOR",
     "notified": 0,
     "opened_at": "<t>",
+    "resolved_by": null,
     "status": "OPEN",
     "trigger": "Sự cố storm 2"
    },
    {
+    "ack_at": null,
+    "ack_by": null,
     "closed_at": null,
     "duration_s": "<t>",
     "event_id": "301",
@@ -1062,10 +1130,13 @@
     "level": "MINOR",
     "notified": 0,
     "opened_at": "<t>",
+    "resolved_by": null,
     "status": "OPEN",
     "trigger": "Sự cố storm 1"
    },
    {
+    "ack_at": null,
+    "ack_by": null,
     "closed_at": null,
     "duration_s": "<t>",
     "event_id": "300",
@@ -1074,10 +1145,13 @@
     "level": "MINOR",
     "notified": 0,
     "opened_at": "<t>",
+    "resolved_by": null,
     "status": "OPEN",
     "trigger": "Sự cố storm 0"
    },
    {
+    "ack_at": null,
+    "ack_by": null,
     "closed_at": null,
     "duration_s": "<t>",
     "event_id": "108",
@@ -1086,10 +1160,13 @@
     "level": "INFO",
     "notified": 0,
     "opened_at": "<t>",
+    "resolved_by": null,
     "status": "OPEN",
     "trigger": "Thông tin"
    },
    {
+    "ack_at": null,
+    "ack_by": null,
     "closed_at": null,
     "duration_s": "<t>",
     "event_id": "107",
@@ -1098,10 +1175,13 @@
     "level": "MAJOR",
     "notified": 1,
     "opened_at": "<t>",
+    "resolved_by": null,
     "status": "OPEN",
     "trigger": "CPU core-nt01 vượt ngưỡng 80%"
    },
    {
+    "ack_at": null,
+    "ack_by": null,
     "closed_at": null,
     "duration_s": "<t>",
     "event_id": "106",
@@ -1110,10 +1190,13 @@
     "level": "MINOR",
     "notified": 1,
     "opened_at": "<t>",
+    "resolved_by": null,
     "status": "OPEN",
     "trigger": "RAM core-nt01 vượt ngưỡng 85%"
    },
    {
+    "ack_at": null,
+    "ack_by": null,
     "closed_at": null,
     "duration_s": "<t>",
     "event_id": "105",
@@ -1122,10 +1205,13 @@
     "level": "MAJOR",
     "notified": 1,
     "opened_at": "<t>",
+    "resolved_by": null,
     "status": "OPEN",
     "trigger": "Interface eth1 trên agg-nh01 bị DOWN"
    },
    {
+    "ack_at": null,
+    "ack_by": null,
     "closed_at": null,
     "duration_s": "<t>",
     "event_id": "104",
@@ -1134,10 +1220,13 @@
     "level": "WARNING",
     "notified": 1,
     "opened_at": "<t>",
+    "resolved_by": null,
     "status": "OPEN",
     "trigger": "Băng thông interface eth2 trên agg-nt01 vượt ngưỡng"
    },
    {
+    "ack_at": null,
+    "ack_by": null,
     "closed_at": null,
     "duration_s": "<t>",
     "event_id": "0",
@@ -1146,6 +1235,7 @@
     "level": "INFO",
     "notified": 0,
     "opened_at": "<t>",
+    "resolved_by": null,
     "status": "OPEN",
     "trigger": "Thông tin"
    }
@@ -2915,6 +3005,7 @@
   ],
   "problems": [
    {
+    "ack_by": null,
     "acked": false,
     "detail": {
      "impact": "1 thiết bị (olt-vg01) · 64 thuê bao FTTH",
@@ -2927,6 +3018,7 @@
     "since": 1700000100
    },
    {
+    "ack_by": null,
     "acked": true,
     "detail": {
      "direction": "down",
@@ -2944,6 +3036,9 @@
     "severity": 4,
     "since": 1700000200
    }
+  ],
+  "recipients": [
+   "noc@lab.local"
   ],
   "region": {
    "center": [
@@ -3054,7 +3149,7 @@
   "time": "<t>",
   "zabbix_error": null
  },
- "noc_page_len": 62426,
+ "noc_page_len": 110751,
  "outbox": [
   {
    "ch": "sms",

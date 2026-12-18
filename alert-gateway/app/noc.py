@@ -248,3 +248,29 @@ class NocService:
         res = await self.zbx.call("event.acknowledge", {"eventids": [eventid], "action": 6, "message": message[:2048]})
         self.invalidate()
         return res
+
+    async def check_now(self, pairs: list[tuple[str, str]]) -> int:
+        """Yêu cầu Zabbix đọc NGAY các item (host, key) thay vì chờ chu kỳ poll ("Execute now",
+        task type 6). Dùng cho nút demo: cắt cổng xong là trigger chạy trong vài giây."""
+        hosts = await self.zbx.call("host.get", {"output": ["hostid", "host"],
+                                                 "filter": {"host": sorted({h for h, _ in pairs})}})
+        hid = {h["host"]: h["hostid"] for h in hosts}
+        if not hid:     # hostids rỗng = "mọi host" với Zabbix
+            return 0
+        items = await self.zbx.call("item.get", {"output": ["itemid", "hostid", "key_"], "hostids": list(hid.values()),
+                                                 "filter": {"key_": sorted({k for _, k in pairs})}})
+        want = {(hid[h], k) for h, k in pairs if h in hid}
+        ids = [i["itemid"] for i in items if (i["hostid"], i["key_"]) in want]
+        if ids:
+            await self.zbx.call("task.create", [{"type": 6, "request": {"itemid": i}} for i in ids])
+        self.invalidate()
+        return len(ids)
+
+    async def close(self, eventid: str, message: str) -> dict:
+        """Đóng sự cố bằng tay (action 1 = close + 4 = add message). Trigger phải bật
+        "Allow manual close" (bootstrap.py đặt sẵn). Zabbix tạo sự kiện OK -> webhook RESOLVED
+        -> gateway báo "đã khắc phục". Nếu lỗi thật vẫn còn, lần đánh giá trigger tiếp theo
+        sẽ mở sự cố mới và cảnh báo lại."""
+        res = await self.zbx.call("event.acknowledge", {"eventids": [eventid], "action": 5, "message": message[:2048]})
+        self.invalidate()
+        return res

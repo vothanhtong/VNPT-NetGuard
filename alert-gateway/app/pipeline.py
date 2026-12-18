@@ -47,9 +47,10 @@ class Pipeline:
         return chs
 
     async def deliver(self, event_row: int, a: ZabbixAlert, level: str, ticket_id: int | None,
-                      channels: list[str], escalation: bool = False) -> bool:
+                      channels: list[str], escalation: bool = False, resolved_by: str | None = None) -> bool:
         """Gửi song song mọi kênh; lỗi một kênh không ảnh hưởng kênh khác. True nếu ≥1 kênh thành công."""
-        out = Outgoing(a, level, ticket_id, escalation)
+        out = Outgoing(a, level, ticket_id, escalation,
+                       recipients=tuple(self.store.recipient_emails()), resolved_by=resolved_by)
 
         async def run(ch: str) -> bool:
             try:
@@ -90,7 +91,8 @@ class Pipeline:
         ticket_id = ticket["id"] if ticket else None
         row = self.store.add_event(a, level, received_at, False, None if notified else "not-notified", ticket_id)
         if notified:
-            await self.deliver(row, a, level, ticket_id, self.channels_for(a, level))
+            await self.deliver(row, a, level, ticket_id, self.channels_for(a, level),
+                               resolved_by=ticket.get("resolved_by"))
 
     async def _escalation(self, a: ZabbixAlert, level: str, received_at: float) -> None:
         """Leo thang: luôn gửi, không qua bộ lọc trùng."""

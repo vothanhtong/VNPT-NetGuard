@@ -49,6 +49,8 @@ class Settings:
     zbx_password: str = field(default_factory=lambda: _env("ZBX_PASSWORD", "zabbix"))
     # Mọi màn hình NOC dùng chung một bản chụp Zabbix trong khoảng này (giây)
     noc_cache_seconds: float = field(default_factory=lambda: float(_env("NOC_CACHE_SECONDS", "2")))
+    # Nút "Tạo sự cố demo" (demo.py): token chung với thiết bị mô phỏng. Trống = tắt tính năng.
+    demo_token: str = field(default_factory=lambda: _env("DEMO_TOKEN"))
 
     # Bảo vệ dashboard/API (xem security.py). NOC_PASSWORD trống = không yêu cầu đăng nhập.
     noc_user: str = field(default_factory=lambda: _env("NOC_USER", "noc"))

@@ -42,7 +42,8 @@ def telegram(a, level: str, ticket_id: int | None, escalation: bool) -> str:
     return "\n".join(lines)
 
 
-def email(a, level: str, ticket_id: int | None, escalation: bool) -> tuple[str, str]:
+def email(a, level: str, ticket_id: int | None, escalation: bool,
+          resolved_by: str | None = None) -> tuple[str, str]:
     _, title = _head(a, level, escalation)
     # Header email không được chứa xuống dòng (thư viện sẽ từ chối gửi cả thư)
     subject = re.sub(r"[\r\n]+", " ", f"[NetGuard][{level}] {title}: {a.host} - {a.trigger}")
@@ -55,10 +56,32 @@ def email(a, level: str, ticket_id: int | None, escalation: bool) -> tuple[str, 
         f"Giá trị    : {a.opdata or '-'}",
         f"Thời điểm  : {a.event_time}",
         *( [f"Khắc phục  : {a.recovery_time} (kéo dài {a.duration})"] if a.state == "RESOLVED" else [] ),
+        *( [f"Người sửa  : {resolved_by}"] if resolved_by and a.state == "RESOLVED" else [] ),
         f"Event ID   : {a.event_id}",
         f"Ticket     : #{ticket_id}" if ticket_id else "",
         "",
         a.message or "",
+        "",
+        "-- VNPT-NetGuard Alert Gateway",
+    ])
+    return subject, body
+
+
+def email_in_progress(ticket: dict, by: str, note: str) -> tuple[str, str]:
+    """Kỹ thuật viên bấm "Đang khắc phục sự cố" trên NOC Dashboard."""
+    level, host, trigger = ticket["level"], ticket["host"], ticket["trigger"]
+    subject = re.sub(r"[\r\n]+", " ", f"[NetGuard][{level}] ĐANG KHẮC PHỤC: {host} - {trigger}")
+    body = "\n".join([
+        f"Mức độ     : {level}",
+        "Trạng thái : ĐANG KHẮC PHỤC",
+        f"Thiết bị   : {host}",
+        f"Sự cố      : {trigger}",
+        f"Người xử lý: {by}",
+        f"Ghi chú    : {note or '-'}",
+        f"Event ID   : {ticket['event_id']}",
+        f"Ticket     : #{ticket['id']}",
+        "",
+        "Đã có người nhận xử lý sự cố này. Hệ thống sẽ gửi thêm email khi sự cố được khắc phục.",
         "",
         "-- VNPT-NetGuard Alert Gateway",
     ])
