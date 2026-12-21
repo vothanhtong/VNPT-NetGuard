@@ -349,9 +349,7 @@
   <div class="kpis">
     <div class="kpi" id="k-up"><svg class="ic" aria-hidden="true"><use href="#i-server"/></svg><div><b>–</b><span>Thiết bị hoạt động</span></div></div>
     <div class="kpi" id="k-prob"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg><div><b>–</b><span>Sự cố đang mở</span></div></div>
-    <div class="kpi" id="k-sms"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg><div><b>–</b><span>SMS hôm nay</span></div></div>
     <div class="kpi" id="k-email"><svg class="ic" aria-hidden="true"><use href="#i-mail"/></svg><div><b>–</b><span>Email hôm nay</span></div></div>
-    <div class="kpi" id="k-tg"><svg class="ic" aria-hidden="true"><use href="#i-send"/></svg><div><b>–</b><span>Telegram hôm nay</span></div></div>
     <div class="kpi" id="k-mttr"><svg class="ic" aria-hidden="true"><use href="#i-timer"/></svg><div><b>–</b><span>MTTR trung bình</span></div></div>
   </div>
   <div class="right">
@@ -366,6 +364,14 @@
 <section id="incident" aria-live="polite"></section>
 
 <main>
+  <!-- Hàng 0: lưu lượng chiều xuống các tuyến -->
+  <section class="panel span2">
+    <h2><span class="t"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg>Lưu lượng chiều xuống các tuyến (15 phút)</span>
+      <span class="legend" id="tlegend" title="Rê chuột vào tên tuyến để làm nổi đường đó"></span>
+    </h2>
+    <svg id="traffic" viewBox="0 0 1200 240" preserveAspectRatio="none" role="img" aria-label="Biểu đồ lưu lượng chiều xuống 15 phút của các tuyến"></svg>
+  </section>
+
   <!-- Hàng 1: bản đồ (trái) + nhật ký gửi cảnh báo (phải) -->
   <section class="panel">
     <h2><span class="t"><svg class="ic" aria-hidden="true"><use href="#i-map"/></svg>Bản đồ mạng lưới · VNPT Khánh Hòa</span>
@@ -388,13 +394,6 @@
         <p class="hint">Nơi cần đến, cổng cần kiểm tra và việc cần làm cho từng điểm sự cố. Toạ độ chỉ đường là minh hoạ.</p>
         <div id="dispatch"></div></div>
     </div>
-  </section>
-
-  <section class="panel span2">
-    <h2><span class="t"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg>Lưu lượng chiều xuống các tuyến (15 phút)</span>
-      <span class="legend" id="tlegend" title="Rê chuột vào tên tuyến để làm nổi đường đó"></span>
-    </h2>
-    <svg id="traffic" viewBox="0 0 1200 240" preserveAspectRatio="none" role="img" aria-label="Biểu đồ lưu lượng chiều xuống 15 phút của các tuyến"></svg>
   </section>
 
   <section class="panel span2">
@@ -693,10 +692,8 @@ function drawKpis(d){
   const k=(id,val,cls,label)=>{const e=$(id); e.querySelector("b").textContent=val; e.className="kpi "+(cls||""); if(label) e.querySelector("span").textContent=label;};
   k("#k-up",`${up}/${tot}`, up<tot?"bad":"good");
   k("#k-prob",d.problems.length, d.problems.length?"bad":"good");
-  const c=d.channels_today||{}, cfg=d.channels_config||{};
-  k("#k-sms",c.sms?.ok||0,"",cfg.sms==="mock"?"SMS hôm nay · giả lập":"SMS hôm nay");
+  const c=d.channels_today||{};
   k("#k-email",c.email?.ok||0);
-  if(cfg.telegram==="on") k("#k-tg",c.telegram?.ok||0,"","Telegram hôm nay"); else k("#k-tg","–","off","Telegram: tắt");
   k("#k-mttr",d.stats?.mttr_s?dur(d.stats.mttr_s):"–");
 }
 
