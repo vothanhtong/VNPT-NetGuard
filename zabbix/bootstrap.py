@@ -56,7 +56,7 @@ def extend_oid(name: str) -> str:
     return "1.3.6.1.4.1.8072.1.3.2.3.1.1." + ".".join([str(len(name))] + [str(ord(c)) for c in name])
 
 # Zabbix constants
-SNMP, SIMPLE, CALC = 20, 3, 15
+SNMP, SIMPLE = 20, 3
 FLOAT, CHAR, UINT = 0, 1, 3
 SEV_WARNING, SEV_AVERAGE, SEV_HIGH, SEV_DISASTER = 2, 3, 4, 5
 
