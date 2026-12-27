@@ -5,12 +5,15 @@ Ghi chú thiết kế:
   nhờ có index, nên gọi đồng bộ trong event loop là chấp nhận được. Nhờ vậy bước
   "kiểm tra trùng -> mở phiếu" trong pipeline không có `await` xen giữa, tự nhiên nguyên tử.
 - Schema chỉ THÊM (bảng/index IF NOT EXISTS) nên DB cũ trong volume vẫn dùng tiếp được.
+- Bảng mới (tài khoản, phiếu xử lý...) nằm trong migrations/*.sql, xem migrate.py.
 """
 import json
 import sqlite3
 import threading
 import time
+from contextlib import contextmanager
 
+from . import migrate
 from .security import redact
 
 SCHEMA = """
@@ -67,6 +70,20 @@ class Store:
                 if col not in have:
                     self.conn.execute(f"ALTER TABLE tickets ADD COLUMN {col} {typ}")
             self.conn.commit()
+            migrate.apply(self.conn)
+
+    @contextmanager
+    def tx(self):
+        """Nhiều lệnh trong MỘT transaction. Trong khối này chỉ dùng kết nối được trả về:
+        gọi _exec/_all sẽ tự khoá chết vì khoá không lồng nhau."""
+        with self.lock:
+            self.conn.execute("BEGIN IMMEDIATE")
+            try:
+                yield self.conn
+                self.conn.commit()
+            except BaseException:
+                self.conn.rollback()
+                raise
 
     def _exec(self, sql: str, args: tuple = ()) -> sqlite3.Cursor:
         with self.lock:
@@ -159,10 +176,17 @@ class Store:
         self._exec("UPDATE tickets SET status='CLOSED', closed_at=? WHERE event_id=? AND status='OPEN'",
                    (time.time(), event_id))
 
-    def set_ack(self, event_id: str, by: str) -> None:
-        self._exec("UPDATE tickets SET ack_by=?, ack_at=? WHERE event_id=?", (by, time.time(), event_id))
+    def set_ack(self, event_id: str, by: str) -> bool:
+        """Ghi người nhận xử lý. False nếu phiếu đã có người nhận hoặc không còn mở:
+        người bấm trước được giữ, hai người bấm cùng lúc chỉ một người thắng."""
+        return self._exec("UPDATE tickets SET ack_by=?, ack_at=? WHERE event_id=? AND ack_by IS NULL AND status='OPEN'",
+                          (by, time.time(), event_id)).rowcount > 0
 
-    def set_resolved_by(self, event_id: str, by: str) -> None:
+    def clear_ack(self, event_id: str, by: str) -> None:
+        """Zabbix từ chối ACK: trả phiếu về trạng thái chưa ai nhận."""
+        self._exec("UPDATE tickets SET ack_by=NULL, ack_at=NULL WHERE event_id=? AND ack_by=?", (event_id, by))
+
+    def set_resolved_by(self, event_id: str, by: str | None) -> None:
         self._exec("UPDATE tickets SET resolved_by=? WHERE event_id=?", (by, event_id))
 
     def tickets_by_events(self, event_ids: list[str]) -> dict[str, dict]:

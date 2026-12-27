@@ -13,6 +13,7 @@ import httpx
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.core.logging import redact
 from app.services.channels import SENDERS, Message
 
 log = logging.getLogger("netguard.notifier")
@@ -78,7 +79,7 @@ async def deliver(session: AsyncSession, client: httpx.AsyncClient, job: Job, ma
         try:
             await SENDERS[d.kind](client, d.config, msg)
         except Exception as e:  # noqa: BLE001 — mọi lỗi kênh đều dẫn tới retry
-            error = f"{type(e).__name__}: {e}"[:500]
+            error = redact(f"{type(e).__name__}: {e}")[:500]
 
     if error is None:
         await session.execute(

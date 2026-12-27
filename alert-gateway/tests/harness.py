@@ -232,6 +232,14 @@ def alert(event_id, status="PROBLEM", severity=5, host="olt-vg01", trigger="", i
     }
 
 
+def manager_cookies(base: str) -> dict:
+    """Đăng nhập bằng một tài khoản quản lý tạo sẵn trong DB tạm (thao tác và `detail` cần quyền quản lý)."""
+    from app.main import app
+    app.state.svc.accounts.create("ql@lab.local", "Trực ca NOC", "manager", "mat-khau-thu")
+    r = httpx.post(base + "/api/login", json={"email": "ql@lab.local", "password": "mat-khau-thu"})
+    return dict(r.cookies)
+
+
 class Client:
     def __init__(self, base: str):
         self.base = base
@@ -287,8 +295,8 @@ def scrub_html(s: str) -> str:
     return s
 
 
-def snapshot_api(base: str) -> dict:
-    g = lambda p, **q: httpx.get(base + p, params=q).json()  # noqa: E731
+def snapshot_api(base: str, ck: dict) -> dict:
+    g = lambda p, **q: httpx.get(base + p, params=q, cookies=ck).json()  # noqa: E731
     return {
         "events": scrub(g("/api/events", limit=1000)),
         "events_filtered": scrub(g("/api/events", host="agg-nh01", status="resolved")),
@@ -340,13 +348,13 @@ def golden() -> dict:
         c.send(alert(300 + i, severity=3, host="olt-nt01", trigger=f"Sự cố storm {i}"))
 
     out["outbox"] = OUTBOX
-    out["api"] = snapshot_api(base)
+    ck = manager_cookies(base)
+    out["api"] = snapshot_api(base, ck)
 
-    noc = httpx.get(base + "/api/noc").json()
+    noc = httpx.get(base + "/api/noc", cookies=ck).json()
     out["noc"] = scrub(noc)
-    out["ack"] = httpx.post(base + "/api/ack", json={"eventid": "9001"}).json()
-    out["ack_custom"] = httpx.post(base + "/api/ack", json={"eventid": "9002", "message": "ok"}).json()
-    out["noc_page_len"] = len(httpx.get(base + "/").text)
+    out["ack"] = httpx.post(base + "/api/ack", json={"eventid": "9001"}, cookies=ck).json()
+    out["ack_custom"] = httpx.post(base + "/api/ack", json={"eventid": "9002", "message": "ok"}, cookies=ck).json()
     return out
 
 

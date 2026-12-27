@@ -3,7 +3,7 @@
 import httpx
 import pytest
 
-from app import formatter, main
+from app import auth, formatter, main
 from app.channels import email
 from app.models import ZabbixAlert
 from app.store import Store
@@ -45,11 +45,17 @@ def svc(tmp_path, monkeypatch):
 
     monkeypatch.setattr(main.email_channel, "send", fake_send)
     s.sent = sent
+    for email_, name, role in (("ql@lab.local", "Quản Lý", "manager"), ("a@lab.local", "Nguyễn Văn A", "staff"),
+                               ("b@lab.local", "Trần B", "staff")):
+        s.accounts.create(email_, name, role, "mat-khau-thu")
     return s
 
 
-def _client():
-    return httpx.AsyncClient(transport=httpx.ASGITransport(app=main.app), base_url="http://localhost")
+def _client(as_: str | None = "ql@lab.local"):
+    ck = {}
+    if as_:
+        ck[auth.COOKIE] = main.app.state.svc.accounts.login(as_, "mat-khau-thu", "test")[1]
+    return httpx.AsyncClient(transport=httpx.ASGITransport(app=main.app), base_url="http://localhost", cookies=ck)
 
 
 # ---------- người nhận ----------
@@ -96,8 +102,9 @@ async def test_ack_records_name_and_emails_in_progress(svc):
     a = _alert()
     tid = svc.store.open_ticket(a, "CRITICAL")
     svc.store.add_recipient("Kỹ thuật A", "a@vnpt.vn")
-    async with _client() as c:
-        r = await c.post("/api/ack", json={"eventid": "77", "by": "Nguyễn Văn A\n", "message": "đi kiểm tra OLT"})
+    async with _client("a@lab.local") as c:
+        # "by" do trình duyệt gửi bị bỏ qua: tên luôn lấy từ tài khoản
+        r = await c.post("/api/ack", json={"eventid": "77", "by": "Kẻ mạo danh", "message": "đi kiểm tra OLT"})
     assert r.status_code == 200
     assert svc.noc.calls == [("ack", "77", "Đang khắc phục – Nguyễn Văn A: đi kiểm tra OLT")]
     assert svc.store.get_ticket("77")["ack_by"] == "Nguyễn Văn A"
@@ -105,6 +112,38 @@ async def test_ack_records_name_and_emails_in_progress(svc):
     assert "ĐANG KHẮC PHỤC" in subject and "olt-vg01" in subject
     assert "Người xử lý: Nguyễn Văn A" in body and f"#{tid}" in body
     assert "a@vnpt.vn" in to
+
+
+async def test_second_ack_is_rejected_and_sends_no_second_email(svc):
+    svc.store.open_ticket(_alert(), "CRITICAL")
+    async with _client("a@lab.local") as a, _client("b@lab.local") as b:
+        assert (await a.post("/api/ack", json={"eventid": "77"})).status_code == 200
+        r = await b.post("/api/ack", json={"eventid": "77"})
+        assert r.status_code == 409 and "Nguyễn Văn A" in r.json()["detail"]
+        assert (await a.post("/api/ack", json={"eventid": "77"})).status_code == 409
+    assert len(svc.sent) == 1 and len(svc.noc.calls) == 1
+    assert svc.store.get_ticket("77")["ack_by"] == "Nguyễn Văn A"
+
+
+async def test_ack_released_when_zabbix_refuses(svc, monkeypatch):
+    svc.store.open_ticket(_alert(), "CRITICAL")
+
+    async def down(*_):
+        raise RuntimeError("zabbix down")
+    monkeypatch.setattr(svc.noc, "acknowledge", down)
+    async with _client("a@lab.local") as c:
+        assert (await c.post("/api/ack", json={"eventid": "77"})).status_code == 502
+    assert svc.store.get_ticket("77")["ack_by"] is None and svc.sent == []
+
+
+async def test_resolve_without_ticket_or_already_closed(svc):
+    async with _client() as c:
+        assert (await c.post("/api/resolve", json={"eventid": "999"})).status_code == 404
+        svc.store.open_ticket(_alert(), "CRITICAL")
+        svc.store.set_ack("77", "A")
+        svc.store.close_ticket("77")
+        assert (await c.post("/api/resolve", json={"eventid": "77"})).status_code == 409
+    assert svc.noc.calls == []
 
 
 async def test_resolve_requires_in_progress_first(svc):
@@ -117,8 +156,8 @@ async def test_resolve_requires_in_progress_first(svc):
 async def test_resolve_closes_in_zabbix_and_records_name(svc):
     svc.store.open_ticket(_alert(), "CRITICAL")
     svc.store.set_ack("77", "A")
-    async with _client() as c:
-        r = await c.post("/api/resolve", json={"eventid": "77", "by": "Trần B", "message": "thay module quang"})
+    async with _client("b@lab.local") as c:
+        r = await c.post("/api/resolve", json={"eventid": "77", "message": "thay module quang"})
     assert r.status_code == 200
     assert svc.noc.calls == [("close", "77", "Đã khắc phục – Trần B: thay module quang")]
     assert svc.store.get_ticket("77")["resolved_by"] == "Trần B"

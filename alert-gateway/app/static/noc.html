@@ -52,6 +52,8 @@
   #clock{font:600 20px var(--font-mono);font-variant-numeric:tabular-nums}
   .btn{display:inline-flex;align-items:center;gap:6px;background:var(--muted);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:6px 12px;min-height:36px;transition:background-color .15s,border-color .15s}
   .btn:hover{background:#2F3950;border-color:var(--line-strong)}
+  a.btn{text-decoration:none}
+  [hidden]{display:none!important}
   .btn.on{border-color:var(--accent);color:#BFDBFE}
   .live{display:inline-flex;align-items:center;gap:8px;font-size:12px;line-height:1.25;color:var(--muted-fg)}
   .live i{width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 rgba(34,197,94,.7);animation:ping 2s infinite}
@@ -210,6 +212,9 @@
   .disp .imp{color:#FCA5A5;margin-top:4px}
   .disp .acts{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}
   .disp .remote{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;border-radius:4px;background:#1E3A5F;color:#93C5FD;margin-left:4px}
+  /* đã đăng nhập thì có thêm nút: đưa hàng chỉ số xuống dòng riêng thay vì bị ép xếp dọc */
+  @media (max-width:1950px){header.signed .kpis{order:3;flex-basis:100%}header.signed .right{margin-left:auto}}
+  @media (max-width:900px){.right{flex-wrap:wrap;gap:8px}header.signed .right{margin-left:0}}
   @media (max-width:1300px){.topo{grid-template-columns:1fr}}
   /* cửa sổ chi tiết */
   #detail{width:min(820px,94vw);max-height:90vh;padding:0;overflow:hidden}
@@ -354,6 +359,10 @@
   </div>
   <div class="right">
     <button class="btn btn-demo" id="demo-btn" hidden title="Tạo một sự cố thật (cắt cổng) để trình diễn"><svg class="ic" aria-hidden="true"><use href="#i-zap"/></svg><span class="full">Tạo sự cố demo</span><span class="short">Demo sự cố</span></button>
+    <a class="btn" id="wo-link" href="/phieu" hidden>Phiếu xử lý</a>
+    <div class="bell" id="wo-bell" hidden></div>
+    <a class="btn" id="login" href="/login?next=/" hidden>Đăng nhập</a>
+    <button class="btn" id="logout" hidden title="Đăng xuất"></button>
     <button class="btn" id="sound" aria-pressed="false" title="Phát âm báo khi có sự cố mới"></button>
     <span class="live" id="live" role="status"><i></i><span><b id="live-t">LIVE</b><span id="live-s">đang kết nối…</span></span></span>
     <span id="clock">--:--:--</span>
@@ -409,12 +418,12 @@
     <div class="devices" id="devices"></div>
   </section>
 
-  <section class="panel">
+  <section class="panel" id="prob-panel">
     <h2><span class="t"><svg class="ic" aria-hidden="true"><use href="#i-alertc"/></svg>Sự cố đang diễn ra</span><span id="pcount" class="legend"></span></h2>
     <div class="list" id="problems"></div>
   </section>
 
-  <section class="panel">
+  <section class="panel" id="rcp-panel" hidden>
     <h2><span class="t"><svg class="ic" aria-hidden="true"><use href="#i-mail"/></svg>Email nhận cảnh báo</span><span id="rcount" class="legend"></span></h2>
     <p style="margin:0 0 10px;color:var(--muted-fg);font-size:14px">Mọi người trong danh sách nhận email khi có <b>sự cố</b>, khi có người bấm <b>đang khắc phục</b> và khi sự cố <b>đã được khắc phục</b>.</p>
     <form id="rform" class="rform">
@@ -425,7 +434,7 @@
     <div class="list" id="rlist"></div>
   </section>
 </main>
-<footer>Dữ liệu từ Zabbix API, tự cập nhật mỗi 5 giây · <a id="ln-zbx" target="_blank" rel="noopener">Zabbix</a> · <a id="ln-mail" target="_blank" rel="noopener">Hộp thư (Mailpit)</a> · <a href="/alerts">Bảng phiếu sự cố</a> · <a href="/docs">API</a></footer>
+<footer>Dữ liệu từ Zabbix API, tự cập nhật mỗi 5 giây · <a id="ln-zbx" target="_blank" rel="noopener">Zabbix</a> · <a id="ln-mail" target="_blank" rel="noopener">Hộp thư (Mailpit)</a> · <a href="/phieu">Phiếu xử lý</a> · <a href="/alerts">Nhật ký sự cố từ Zabbix</a> · <a href="/docs">API</a></footer>
 
 <div id="overlay" role="alertdialog" aria-modal="true" aria-labelledby="ov-host"><div class="ovbox">
   <div class="big"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>CẢNH BÁO SỰ CỐ <span id="ov-level"></span></div>
@@ -433,7 +442,7 @@
   <div class="pname" id="ov-name"></div>
   <div class="sent" id="ov-sent"></div>
   <div class="btns">
-    <button id="ov-ack" class="act act-ack"><svg class="ic" aria-hidden="true"><use href="#i-wrench"/></svg>Đang khắc phục sự cố</button>
+    <button id="ov-ack" class="act act-ack"></button>
     <button id="ov-close" class="btn">Đóng</button>
   </div>
 </div></div>
@@ -442,7 +451,7 @@
   <form id="dlg-form" method="dialog">
     <h3 id="dlg-title"></h3>
     <p id="dlg-desc"></p>
-    <label class="field">Tên người xử lý<input id="dlg-name" maxlength="80" autocomplete="name" required></label>
+    <p>Ghi nhận dưới tên <b id="dlg-name" style="color:var(--fg)"></b></p>
     <label class="field"><span>Ghi chú <small>(không bắt buộc)</small></span><textarea id="dlg-note" maxlength="500" rows="3"></textarea></label>
     <div class="dlg-btns"><button type="button" class="btn" id="dlg-cancel">Huỷ</button><button type="submit" id="dlg-ok"></button></div>
   </form>
@@ -466,6 +475,7 @@
 </dialog>
 <div id="toasts" role="status" aria-live="polite"></div>
 
+<script src="/static/bell.js"></script>
 <script>
 const SEV = {
   0:{name:"BÌNH THƯỜNG",hex:"#22C55E"},
@@ -480,6 +490,22 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const ic = n => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const CH = {sms:ic("phone")+"SMS", email:ic("mail")+"Email", telegram:ic("send")+"Telegram", "telegram-storm":ic("storm")+"Storm"};
+
+// ── Tài khoản: dashboard xem tự do, thao tác cần đăng nhập (backend kiểm tra lại mọi quyền) ──
+let ME=null;
+const isManager=()=>ME?.role==="manager";
+async function loadMe(){
+  try{ ME=(await (await fetch("/api/me")).json()).user; }catch{ ME=null; }
+  $("header.top").classList.toggle("signed",!!ME);
+  $("#wo-link").hidden=$("#wo-bell").hidden=!ME; if(ME) mountBell($("#wo-bell"));
+  $("#login").hidden=!!ME; $("#logout").hidden=!ME;
+  if(ME) $("#logout").textContent=ME.name+" · Đăng xuất";
+  $("#rcp-panel").hidden=!isManager(); $("#prob-panel").classList.toggle("span2",!isManager());
+  $("#ov-ack").innerHTML=ME?ic("wrench")+"Đang khắc phục sự cố":"Đăng nhập để xử lý";
+  if(isManager()){ loadRecipients(); initDemo(); } else $("#demo-btn").hidden=true;
+  redrawIncident();
+}
+$("#logout").onclick=async()=>{ await fetch("/api/logout",{method:"POST"}); location.reload(); };
 
 function bps(v){ v=+v||0; const u=["bps","Kbps","Mbps","Gbps"]; let i=0; while(v>=1000&&i<3){v/=1000;i++} return (i?v.toFixed(1):Math.round(v))+" "+u[i]; }
 function dur(s){ s=Math.max(0,Math.floor(s)); const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),x=s%60;
@@ -921,7 +947,7 @@ function drawDispatch(d,F){
       <div class="where">${t.where.map(([h,port,lb])=>placeHtml(d,h,port,lb)).join("")}</div>
       <div class="todo"><b>Việc cần làm:</b> ${esc(t.todo)}</div>
       ${f.impact?`<div class="imp">Ảnh hưởng: ${esc(f.impact)}</div>`:""}
-      <div class="acts">${p?actionHtml(p):""}<button class="btn" data-copy="${i}">${ic("send")}Sao chép phiếu</button></div></div>`;}).join("");
+      <div class="acts">${p?actionHtml(p)+woHtml(p):""}<button class="btn" data-copy="${i}">${ic("send")}Sao chép phiếu</button></div></div>`;}).join("");
   box.querySelectorAll(".act-ack[data-ev]").forEach(b=>b.onclick=()=>doAck(b.dataset.ev));
   box.querySelectorAll(".act-res[data-ev]").forEach(b=>b.onclick=()=>doResolve(b.dataset.ev));
 }
@@ -974,7 +1000,7 @@ function drawIncident(d){
         ${p.detail?.label?`<div class="pname sub">Cổng ${esc(p.detail.port)} ${esc(p.detail.label)}</div>`:""}
         ${p.detail?.impact?`<div class="pname impact">Ảnh hưởng: ${esc(p.detail.impact)}</div>`:""}
         <div class="info"><span>Bắt đầu ${hhmm(p.since)}</span>${sentFor(d,p)}
-          ${actionHtml(p)}<button class="btn" data-goto-topo>${ic("map")}Xem vị trí trên sơ đồ</button></div></div>
+          ${actionHtml(p)}${woHtml(p)}<button class="btn" data-goto-topo>${ic("map")}Xem vị trí trên sơ đồ</button></div></div>
       <div class="timer" data-since="${p.since}">${clock(d.time-p.since)}<small>thời gian sự cố</small></div></div>`}).join("")}</div></div>`;
   el.querySelectorAll(".act-ack[data-ev]").forEach(b=>b.onclick=()=>doAck(b.dataset.ev));
   el.querySelectorAll(".act-res[data-ev]").forEach(b=>b.onclick=()=>doResolve(b.dataset.ev));
@@ -993,6 +1019,11 @@ function prunePending(d){
 }
 function redrawIncident(){ if(lastData) drawIncident(lastData); }
 
+// Phiếu xử lý của sự cố (backend chỉ trả p.wo cho quản lý và người được giao)
+function woHtml(p){
+  if(p.wo) return `<a class="btn" href="/phieu?id=${p.wo.id}">Phiếu ${esc(p.wo.code)} · ${esc(p.wo.status)}</a>`;
+  return isManager()&&p.eventid?`<a class="btn" href="/phieu?new=${encodeURIComponent(p.eventid)}">${ic("plus")}Tạo phiếu</a>`:"";
+}
 // Quy trình xử lý: SỰ CỐ → (bấm) ĐANG KHẮC PHỤC → (bấm) ĐÃ KHẮC PHỤC
 function actionHtml(p){
   if(!p.eventid) return "";
@@ -1001,33 +1032,35 @@ function actionHtml(p){
   if(x?.kind==="resolve")
     return ackedTxt+`<button class="act act-res" disabled>${ic("timer")}${x.done?"Chờ Zabbix xác nhận…":"Đang đóng sự cố…"}</button>`;
   if(x?.kind==="ack"&&!x.done) return `<button class="act act-ack" disabled>${ic("timer")}Đang gửi…</button>`;
+  if(!ME) return (p.acked?ackedTxt:"")+`<a class="btn" href="/login?next=/">Đăng nhập để xử lý</a>`;
   if(!p.acked&&!x) return `<button class="act act-ack" data-ev="${p.eventid}">${ic("wrench")}Đang khắc phục sự cố</button>`;
   return ackedTxt+`<button class="act act-res" data-ev="${p.eventid}">${ic("checkc")}Đã khắc phục sự cố</button>`;
 }
 setInterval(()=>document.querySelectorAll(".timer[data-since]").forEach(t=>{
   t.firstChild.textContent=clock(Date.now()/1000-(+t.dataset.since)); }),1000);
 
-// Hộp thoại nhập tên người xử lý + ghi chú (thay prompt/confirm). Tên được nhớ trong trình duyệt.
+// Hộp thoại xác nhận + ghi chú (thay prompt/confirm). Tên người xử lý lấy từ tài khoản đăng nhập.
 function askAction({title,desc,ok,okClass,notePh}){
   return new Promise(res=>{
-    const dlg=$("#dlg"), name=$("#dlg-name"), note=$("#dlg-note");
+    const dlg=$("#dlg"), note=$("#dlg-note");
     $("#dlg-title").textContent=title; $("#dlg-desc").textContent=desc;
     $("#dlg-ok").className="act "+okClass; $("#dlg-ok").innerHTML=ok;
-    name.value=localStorage.getItem("ngName")||""; note.value=""; note.placeholder=notePh;
+    $("#dlg-name").textContent=ME.name; note.value=""; note.placeholder=notePh;
     let result=null;
-    $("#dlg-form").onsubmit=e=>{ e.preventDefault(); const by=name.value.trim(); if(!by){ name.focus(); return; }
-      localStorage.setItem("ngName",by); result={by,note:note.value.trim()}; dlg.close(); };
+    $("#dlg-form").onsubmit=e=>{ e.preventDefault(); result={by:ME.name,note:note.value.trim()}; dlg.close(); };
     $("#dlg-cancel").onclick=()=>dlg.close();
     dlg.onclose=()=>res(result);
-    dlg.showModal(); (name.value?note:name).focus();
+    dlg.showModal(); note.focus();
   });
 }
 async function postJson(url,body){
   const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  if(r.status===401) loadMe();   // phiên hết hạn hoặc tài khoản bị khoá
   if(!r.ok){ let m=await r.text(); try{ m=JSON.parse(m).detail||m; }catch{} throw new Error(m); }
   return r.json();
 }
 async function doAck(ev){
+  if(!ME){ location.href="/login?next=/"; return; }
   if(PENDING.has(ev)) return;
   const a=await askAction({title:"Nhận xử lý sự cố",
     desc:"Hệ thống xác nhận (ACK) sự cố trong Zabbix để dừng leo thang, rồi gửi email ĐANG KHẮC PHỤC kèm tên bạn.",
@@ -1035,7 +1068,7 @@ async function doAck(ev){
   if(!a||PENDING.has(ev)) return;
   const x={kind:"ack",by:a.by,at:Date.now(),done:false};
   PENDING.set(ev,x); redrawIncident();
-  try{ await postJson("/api/ack",{eventid:ev,by:a.by,message:a.note});
+  try{ await postJson("/api/ack",{eventid:ev,message:a.note});
     x.done=true; x.at=Date.now();
     if(ovEvent===ev) hideOverlay();
   }catch(e){ PENDING.delete(ev); toast("Không ghi nhận được: "+e.message); }
@@ -1051,7 +1084,7 @@ async function doResolve(ev){
   const now=PENDING.get(ev); if(now&&!(now.kind==="ack"&&now.done)) return;
   const x={kind:"resolve",by:a.by,at:Date.now(),done:false};
   PENDING.set(ev,x); redrawIncident();
-  try{ await postJson("/api/resolve",{eventid:ev,by:a.by,message:a.note});
+  try{ await postJson("/api/resolve",{eventid:ev,message:a.note});
     x.done=true; x.at=Date.now(); burst(10);
   }catch(e){ PENDING.delete(ev); toast("Không đóng được sự cố: "+e.message); }
   finally{ redrawIncident(); setTimeout(tick,1500); }
@@ -1080,7 +1113,6 @@ $("#rform").onsubmit=async ev=>{
   try{ await postJson("/api/recipients",{name,email}); $("#rname").value=""; $("#remail").value=""; toast("Đã thêm "+email,"ok"); loadRecipients(); }
   catch(e){ toast("Không thêm được: "+e.message); }
 };
-loadRecipients();
 
 // ── Cửa sổ báo động ────────────────────
 let ovEvent=null;
@@ -1128,7 +1160,7 @@ $("#demo-restore").onclick=async()=>{
   catch(err){ toast("Không khôi phục được: "+err.message); }
   finally{ b.disabled=false; }
 };
-initDemo();
+loadMe();
 
 async function tick(){
   try{

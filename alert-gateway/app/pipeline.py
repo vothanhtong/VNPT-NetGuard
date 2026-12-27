@@ -13,8 +13,10 @@ from . import formatter
 from .channels import CHANNELS, Outgoing, telegram
 from .config import Routing
 from .correlator import Correlator
+from .mailer import Mailer
 from .models import ZabbixAlert
 from .store import Store
+from .workorders import WorkOrders
 
 log = logging.getLogger("netguard")
 
@@ -29,7 +31,8 @@ ActiveProblems = Callable[[list[str]], Awaitable[set[str]]]
 
 class Pipeline:
     def __init__(self, store: Store, routing: Routing, http: httpx.AsyncClient,
-                 active_problems: ActiveProblems | None = None):
+                 active_problems: ActiveProblems | None = None, work_orders: WorkOrders | None = None,
+                 mailer: Mailer | None = None):
         self.store = store
         self.routing = routing
         self.http = http
@@ -37,6 +40,8 @@ class Pipeline:
         # event_id -> tín hiệu "đã gửi xong tin PROBLEM" (xem _resolved)
         self._inflight: dict[str, asyncio.Event] = {}
         self.active_problems = active_problems
+        self.work_orders = work_orders or WorkOrders(store)
+        self.mailer = mailer or Mailer(store)
 
     def channels_for(self, a: ZabbixAlert, level: str) -> list[str]:
         """Kênh theo mức độ; đứt cổng nối tới trạm khác thì thêm các kênh trong link_down_extra.
@@ -53,15 +58,33 @@ class Pipeline:
                        recipients=tuple(self.store.recipient_emails()), resolved_by=resolved_by)
 
         async def run(ch: str) -> bool:
+            queued = False
             try:
-                status, detail = await CHANNELS[ch](self.http, out)
+                if ch == "email" and self.mailer.blocked(ticket_id):
+                    await self.mailer.flush(ticket_id)      # thư SỰ CỐ trước đó chưa đi: thử gửi ngay
+                    queued = self.mailer.blocked(ticket_id)
+                status, detail = ("failed", "chờ gửi sau thư trước của cùng sự cố") if queued \
+                    else await CHANNELS[ch](self.http, out)
             except Exception as exc:  # noqa: BLE001 – ghi nhận lỗi kênh, không làm hỏng kênh khác
                 status, detail = "failed", repr(exc)
+            if ch == "email" and status == "failed":        # xếp hàng để tự gửi lại
+                kind = "recovery" if a.state == "RESOLVED" else "escalation" if escalation else "alert"
+                self.mailer.enqueue_alert(f"alert:{event_row}", kind,
+                                          *formatter.email(a, level, ticket_id, escalation, resolved_by),
+                                          ticket_id, event_row, None if queued else detail)
             self.store.add_delivery(event_row, ch, status, detail)
             log.info("event=%s %s -> %s: %s %s", a.event_id, a.state, ch, status, detail)
             return status == "ok"
 
         return any(await asyncio.gather(*(run(ch) for ch in channels)))
+
+    @staticmethod
+    def _tell_work_order(fn: Callable, *args) -> None:
+        """Lỗi ở phần phiếu xử lý không được làm mất cảnh báo."""
+        try:
+            fn(*args)
+        except Exception:
+            log.exception("không cập nhật được phiếu xử lý %s", args)
 
     async def process(self, a: ZabbixAlert, received_at: float) -> None:
         level = self.routing.level_of(a.severity)
@@ -87,8 +110,11 @@ class Pipeline:
 
         ticket = self.store.get_ticket(a.event_id)
         self.store.close_ticket(a.event_id)
-        notified = bool(ticket and ticket["notified"])
+        # Thư SỰ CỐ gửi lỗi vẫn đang chờ gửi lại: người nhận sẽ biết có sự cố, nên cũng phải nhận tin khắc phục
+        notified = bool(ticket and (ticket["notified"] or self.mailer.tried_alert(ticket["id"])))
         ticket_id = ticket["id"] if ticket else None
+        if ticket and ticket["status"] == "OPEN":
+            self._tell_work_order(self.work_orders.zabbix_resolved, ticket_id)
         row = self.store.add_event(a, level, received_at, False, None if notified else "not-notified", ticket_id)
         if notified:
             await self.deliver(row, a, level, ticket_id, self.channels_for(a, level),
@@ -111,6 +137,8 @@ class Pipeline:
             ignore = await self._release_orphans(a)
             suppressed, storm_summary = self.correlator.check_problem(a, ignore)
         ticket_id = None if suppressed in ("retry", "duplicate") else self.store.open_ticket(a, level)
+        if ticket_id:
+            self._tell_work_order(self.work_orders.zabbix_problem, ticket_id, a.host, a.trigger)
         row = self.store.add_event(a, level, received_at, False, suppressed, ticket_id)
 
         if suppressed is None:

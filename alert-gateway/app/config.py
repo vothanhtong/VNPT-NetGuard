@@ -41,6 +41,9 @@ class Settings:
     sms_to: list[str] = field(default_factory=lambda: _list("SMS_TO"))
     sms_escalation_to: list[str] = field(default_factory=lambda: _list("SMS_ESCALATION_TO"))
 
+    # Địa chỉ người dùng mở gateway, dùng cho link trong email (vd. http://192.168.1.20:8000)
+    app_base_url: str = field(default_factory=lambda: (_env("APP_BASE_URL") or "http://localhost:8000").rstrip("/"))
+
     routing_file: str = field(default_factory=lambda: _env("ROUTING_FILE", "routing.yaml"))
 
     # Zabbix API cho NOC Dashboard

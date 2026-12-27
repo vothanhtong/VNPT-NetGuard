@@ -344,6 +344,9 @@ def ensure_action(z: Zabbix, mid: str) -> None:
 
 
 def main() -> None:
+    if GATEWAY_TOKEN in ("", "doi-chuoi-bi-mat-nay"):
+        sys.exit("GATEWAY_TOKEN trong .env đang trống hoặc là giá trị mẫu: gateway sẽ từ chối mọi cảnh báo.\n"
+                 "Chạy `make token` để tạo token mới và cập nhật cả gateway lẫn Zabbix.")
     z = Zabbix(API)
     wait_api(z)
     z.token = z.call("user.login", {"username": USER, "password": PASSWORD})
@@ -359,8 +362,6 @@ def main() -> None:
         step("tắt host mặc định 'Zabbix server'")
     mid = ensure_mediatype(z)
     ensure_action(z, mid)
-    if not GATEWAY_TOKEN:
-        print("  ! GATEWAY_TOKEN trống – gateway sẽ nhận webhook không xác thực.")
     print("Hoàn tất. Mở http://localhost:8080 (Admin/zabbix) → Monitoring → Hosts.")
 
 

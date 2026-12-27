@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phiếu xử lý sự cố · VNPT-NetGuard</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;600;700&family=Fira+Sans:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="/static/ui.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/">VNPT-NetGuard<small>Phiếu xử lý sự cố</small></a>
+  <nav id="nav"></nav>
+  <div class="bell" id="bell"></div>
+  <button class="btn" id="b-pw" title="Đổi mật khẩu"></button>
+  <button class="btn" id="b-out">Đăng xuất</button>
+</header>
+<main class="page" id="page"><div class="empty">Đang tải…</div></main>
+<dialog id="dlg" aria-labelledby="dlg-t"></dialog>
+<div id="toasts" role="status" aria-live="polite"></div>
+<script src="/static/bell.js"></script>
+<script>
+const $ = (s,r=document) => r.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ST = {NEW:["Mới tạo","#E2E8F0"],ASSIGNED:["Đã giao","#38BDF8"],SEEN:["Đã xem","#A78BFA"],IN_PROGRESS:["Đang xử lý","#F59E0B"],DONE:["Hoàn thành","#22C55E"],CLOSED:["Đã đóng","#94A3B8"]};
+const PR = {CRITICAL:"#F87171",MAJOR:"#FB7185",MINOR:"#F97316",WARNING:"#EAB308",INFO:"#38BDF8"};
+const ACT = {created:"Tạo phiếu",assigned:"Giao phiếu",reassigned:"Đổi người xử lý",seen:"Đã xem phiếu",started:"Bắt đầu xử lý",completed:"Báo hoàn thành",
+  closed:"Đóng phiếu",reopened:"Mở lại phiếu",zabbix_resolved:"Zabbix",zabbix_problem:"Zabbix",zabbix_error:"Zabbix"};
+const MAIL = {pending:["Chờ gửi","#F59E0B"],sending:["Đang gửi","#38BDF8"],sent:["Đã gửi","#22C55E"],failed:["Gửi lỗi","#EF4444"],cancelled:["Đã huỷ","#94A3B8"]};
+const ROLE = {manager:"Quản lý",staff:"Nhân viên"};
+const badge = ([t,c]) => `<span class="badge" style="--c:${c}">${esc(t)}</span>`;
+const when = ts => ts ? new Date(ts*1000).toLocaleString("vi-VN",{hour12:false,day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"}) : "–";
+const dur = s => { const h=Math.floor(s/3600),m=Math.floor(s%3600/60); return h?`${h} giờ ${m} phút`:m?`${m} phút ${s%60} giây`:`${s} giây`; };
+let ME=null, F={status:"",priority:"",assignee_id:""}, shown="";
+
+function toast(msg,bad){ const t=document.createElement("div"); t.className="toast"+(bad?" bad":""); t.textContent=msg; $("#toasts").append(t); setTimeout(()=>t.remove(),bad?9000:5000); }
+function toLogin(){ location.href="/login?next="+encodeURIComponent(location.pathname+location.search); }
+class ApiError extends Error{ constructor(status,d){ super(typeof d==="string"?d:d?.message||(Array.isArray(d)?"Dữ liệu nhập chưa hợp lệ":"Lỗi "+status)); this.status=status; this.code=d?.code; this.data=d; } }
+async function api(path,body,method){
+  const r=await fetch(path,body===undefined&&!method?{}:{method:method||"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body??{})});
+  const d=await r.json().catch(()=>null);
+  if(r.status===401){ toLogin(); throw new ApiError(401,"Phiên đăng nhập đã hết"); }
+  if(!r.ok) throw new ApiError(r.status,d?.detail);
+  return d;
+}
+
+// ── Hộp thoại dùng chung: nội dung form + hàm gửi. Lỗi hiện ngay trong hộp thoại, không mất chữ đã gõ ──
+function form(title,desc,fields,okText,okClass,submit){
+  const d=$("#dlg");
+  d.innerHTML=`<form><div><h3 id="dlg-t">${esc(title)}</h3>${desc?`<p style="margin:0">${esc(desc)}</p>`:""}</div>${fields}
+    <p class="err" role="alert" hidden></p>
+    <div class="dlg-btns"><button type="button" class="btn">Huỷ</button><button class="act ${okClass}">${esc(okText)}</button></div></form>`;
+  $(".dlg-btns .btn",d).onclick=()=>d.close();
+  $("form",d).onsubmit=async e=>{
+    e.preventDefault(); const ok=$(".dlg-btns .act",d), err=$(".err",d); ok.disabled=true; err.hidden=true;
+    try{ await submit(Object.fromEntries(new FormData(e.target))); d.close(); }
+    catch(x){ err.textContent=x.message; err.hidden=false; err.scrollIntoView({block:"nearest"}); }
+    finally{ ok.disabled=false; }
+  };
+  d.showModal(); return d;
+}
+const area=(name,label,ph,req)=>`<label class="field"><span>${label}${req?"":" <small>(không bắt buộc)</small>"}</span><textarea name="${name}" rows="3" maxlength="3000" placeholder="${esc(ph)}" ${req?"required":""}></textarea></label>`;
+const staffSel=(staff,cur,empty)=>`<select name="assignee_id" ${empty?"":"required"}>${empty?`<option value="">${empty}</option>`:`<option value="" disabled selected>Chọn nhân viên</option>`}${staff.filter(s=>s.id!==cur).map(s=>`<option value="${s.id}">${esc(s.name)} (đang có ${s.open} phiếu)</option>`).join("")}</select>`;
+const dueTs=v=>v?new Date(v).getTime()/1000:null;
+
+// ── Danh sách ──
+async function viewList(){
+  const q=new URLSearchParams(Object.entries(F).filter(([,v])=>v)), mgr=ME.role==="manager";
+  const [d,o]=await Promise.all([api("/api/work-orders?"+q), mgr?api("/api/work-orders/options"):null]);
+  const opt=(v,t,cur)=>`<option value="${v}" ${String(cur)===String(v)?"selected":""}>${esc(t)}</option>`;
+  const rows=d.items.map(w=>`<tr class="go" data-id="${w.id}"><td><a href="/phieu?id=${w.id}">${esc(w.code)}</a></td>
+    <td>${esc(w.title)}<small>${esc([w.device,w.location].filter(Boolean).join(" · "))}</small></td>
+    <td>${badge([w.priority,PR[w.priority]])}</td><td>${badge(ST[w.status])}${w.status==="DONE"&&w.zabbix_active?`<small class="late">Zabbix vẫn báo lỗi</small>`:""}</td>
+    ${mgr?`<td>${w.assignee_name?esc(w.assignee_name):'<span style="color:var(--muted-fg)">Chưa giao</span>'}</td>`:""}
+    <td data-l="${w.due_at?"Hạn: ":""}" class="${w.overdue?"late":""}">${w.due_at?when(w.due_at):""}${w.overdue?"<small class='late'>Quá hạn</small>":""}</td><td data-l="Tạo lúc: ">${when(w.created_at)}</td></tr>`).join("");
+  draw(`<div class="bar"><h1>${mgr?"Tất cả phiếu":"Phiếu của tôi"}</h1>
+      <select id="f-p" aria-label="Lọc theo mức độ">${opt("","Mọi mức độ",F.priority)}${Object.keys(PR).map(p=>opt(p,p,F.priority)).join("")}</select>
+      ${mgr?`<select id="f-a" aria-label="Lọc theo nhân viên">${opt("","Mọi nhân viên",F.assignee_id)}${o.staff.map(s=>opt(s.id,s.name,F.assignee_id)).join("")}</select>
+      <button class="act act-add" id="b-new">Tạo phiếu</button>`:""}</div>
+    <div class="stats">${Object.entries(ST).filter(([k])=>mgr||k!=="NEW").map(([k,[t,c]])=>`<button class="stat" style="--c:${c}" data-s="${k}" aria-pressed="${F.status===k}"><b>${d.counts[k]}</b>${t}</button>`).join("")}</div>
+    <div class="wrap">${rows?`<table class="cards"><thead><tr><th>Mã phiếu</th><th>Sự cố</th><th>Mức độ</th><th>Trạng thái</th>${mgr?"<th>Người xử lý</th>":""}<th>Hạn xử lý</th><th>Tạo lúc</th></tr></thead><tbody>${rows}</tbody></table>`
+      :`<div class="empty">${Object.values(F).some(Boolean)?"Không có phiếu nào khớp bộ lọc":mgr?"Chưa có phiếu nào. Bấm Tạo phiếu để giao việc.":"Bạn chưa được giao phiếu nào"}</div>`}</div>
+    ${d.total>d.items.length?`<p class="empty">Đang hiện ${d.items.length} trên ${d.total} phiếu. Dùng bộ lọc để thu hẹp.</p>`:""}`,()=>{
+    $("#f-p").onchange=e=>{ F.priority=e.target.value; show(); };
+    if(mgr){ $("#f-a").onchange=e=>{ F.assignee_id=e.target.value; show(); }; $("#b-new").onclick=()=>createForm(); }
+    document.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{ F.status=F.status===b.dataset.s?"":b.dataset.s; show(); });
+    document.querySelectorAll("tr.go").forEach(t=>t.onclick=e=>{ if(!e.target.closest("a")) go("/phieu?id="+t.dataset.id); });
+  });
+}
+
+async function createForm(eventId){
+  const o=await api("/api/work-orders/options"), sel=o.alerts.find(a=>a.event_id===eventId);
+  if(eventId&&!sel) toast("Cảnh báo này đã có phiếu chưa đóng, đã kết thúc hoặc chưa được gateway ghi nhận",true);
+  const d=form("Tạo phiếu xử lý","",`
+    <label class="field">Từ cảnh báo Zabbix<select name="event_id"><option value="">Không, tạo phiếu thủ công</option>${o.alerts.map(a=>`<option value="${esc(a.event_id)}" ${a===sel?"selected":""}>[${esc(a.level)}] ${esc(a.host)}: ${esc(a.trigger)}</option>`).join("")}</select></label>
+    <label class="field">Tiêu đề<input name="title" maxlength="300" required></label>
+    <div class="two"><label class="field">Thiết bị<input name="device" maxlength="120" list="devs" autocomplete="off"></label>
+      <label class="field">Mức độ<select name="priority">${Object.keys(PR).map(p=>`<option ${p==="MINOR"?"selected":""}>${p}</option>`).join("")}</select></label></div>
+    <datalist id="devs">${o.devices.map(x=>`<option value="${esc(x.host)}">`).join("")}</datalist>
+    <label class="field">Vị trí<input name="location" maxlength="300"></label>
+    ${area("description","Mô tả","Hiện tượng, việc cần làm, vật tư cần mang theo")}
+    <div class="two"><label class="field"><span>Giao cho <small>(có thể giao sau)</small></span>${staffSel(o.staff,null,"Chưa giao")}</label>
+      <label class="field"><span>Hạn xử lý <small>(không bắt buộc)</small></span><input type="datetime-local" name="due"></label></div>`,
+    "Tạo phiếu","act-add",async v=>{
+      try{ const w=await api("/api/work-orders",{event_id:v.event_id||null,title:v.title,device:v.device||"",location:v.location,priority:v.priority,
+          description:v.description,assignee_id:v.assignee_id?+v.assignee_id:null,due_at:dueTs(v.due)});
+        toast(`Đã tạo phiếu ${w.code}`); go("/phieu?id="+w.id);
+      }catch(e){ if(e.code!=="duplicate") throw e; toast(e.message,true); go("/phieu?id="+e.data.id); }
+    });
+  const el=$("form",d).elements;
+  const loc=()=>{ const x=o.devices.find(x=>x.host===el.device.value); if(x) el.location.value=x.location; };
+  const fill=()=>{ const a=o.alerts.find(a=>a.event_id===el.event_id.value); el.device.readOnly=!!a; if(a){ el.title.value=a.trigger; el.device.value=a.host; if(PR[a.level]) el.priority.value=a.level; loc(); } };
+  el.event_id.onchange=fill; el.device.onchange=loc; fill();
+}
+
+// ── Chi tiết ──
+async function viewDetail(id){
+  let w; try{ w=await api("/api/work-orders/"+encodeURIComponent(id)); }
+  catch(e){ if(e.status===401) return; if(e.status!==404&&e.status!==422) throw e;
+    draw(`<div class="empty"><p>Không tìm thấy phiếu, hoặc phiếu không được giao cho bạn.</p><a class="btn" href="/phieu">Về danh sách phiếu</a></div>`); return; }
+  const mgr=ME.role==="manager", mine=w.assignee_id===ME.id, order=Object.keys(ST), at=order.indexOf(w.status);
+  const times=[w.created_at,w.assigned_at,w.seen_at,w.started_at,w.done_at,w.closed_at];
+  const btns=[];
+  if(mine&&w.status==="SEEN") btns.push(["start","Bắt đầu xử lý","act-ack"]);
+  if(mine&&w.status==="IN_PROGRESS") btns.push(["complete","Hoàn thành","act-res"]);
+  if(mgr&&w.status==="DONE") btns.push(["close","Đóng phiếu","act-res"],["reopen","Mở lại","act-ack"]);
+  if(mgr&&["NEW","ASSIGNED","SEEN","IN_PROGRESS"].includes(w.status)) btns.push(["assign",w.assignee_id?"Đổi người xử lý":"Giao phiếu",w.assignee_id?"btn":"act-add"]);
+  const wait=mine&&w.status==="DONE"?"Đang chờ quản lý kiểm tra và đóng phiếu.":mgr&&!mine&&["ASSIGNED","SEEN","IN_PROGRESS"].includes(w.status)?`Đang chờ ${w.assignee_name} xử lý.`:"";
+  const lastReopen=w.status==="IN_PROGRESS"&&[...w.history].reverse().find(h=>h.action==="reopened");
+  const kv=(k,v)=>v?`<dt>${k}</dt><dd>${v}</dd>`:"";
+  draw(`<div class="bar"><h1><span class="num" style="color:var(--muted-fg);font-size:16px">${esc(w.code)}</span><br>${esc(w.title)}</h1>
+      ${btns.map(([a,t,c])=>`<button class="${c==="btn"?"btn":"act "+c}" data-a="${a}">${t}</button>`).join("")}</div>
+    ${w.zabbix_active&&w.status==="DONE"?`<p class="warn" role="alert"><span><b>Zabbix vẫn đang báo sự cố này chưa được khắc phục.</b> ${mgr?"Hãy kiểm tra kỹ trước khi đóng phiếu, hoặc mở lại phiếu.":"Quản lý sẽ kiểm tra trước khi đóng phiếu."}</span></p>`:""}
+    ${lastReopen?`<p class="warn"><span><b>Phiếu được mở lại:</b> ${esc(lastReopen.note)}</span></p>`:""}
+    <ol class="steps">${order.map((s,i)=>`<li class="${i<at||w.status==="CLOSED"?"done":i===at?"now":""}" ${i===at?'aria-current="step"':""}>${ST[s][0]}<small>${i<=at&&times[i]?when(times[i]):""}</small></li>`).join("")}</ol>
+    ${wait?`<p style="color:var(--muted-fg);margin:0 0 14px">${esc(wait)}</p>`:""}
+    <div class="cols"><div>
+      <section class="panel"><h2>Thông tin</h2><dl class="kv">
+        ${kv("Thiết bị",w.device&&`<span class="num">${esc(w.device)}</span>`)}${kv("Vị trí",esc(w.location))}${kv("Mức độ",badge([w.priority,PR[w.priority]]))}
+        ${kv("Người xử lý",esc(w.assignee_name||"Chưa giao"))}${kv("Người tạo",esc(w.creator_name))}${kv("Người giao",esc(w.assigner_name))}
+        ${kv("Hạn xử lý",w.due_at&&`<span class="${w.overdue?"late":""}">${when(w.due_at)}${w.overdue?" · quá hạn":""}</span>`)}
+        ${kv("Thời gian xử lý",w.total_seconds?dur(w.total_seconds):"")}
+        ${kv("Zabbix",w.zabbix_active===null?"":w.zabbix_active?'<span class="late">Đang báo lỗi</span>':"Đã khắc phục"+(w.incident_closed_at?" lúc "+when(w.incident_closed_at):""))}</dl></section>
+      ${w.description?`<section class="panel"><h2>Mô tả</h2><p class="text">${esc(w.description)}</p></section>`:""}
+      ${w.cause?`<section class="panel"><h2>Kết quả xử lý${["DONE","CLOSED"].includes(w.status)?"":" lần trước"}</h2><dl class="kv">
+        <dt>Nguyên nhân</dt><dd class="text">${esc(w.cause)}</dd><dt>Cách khắc phục</dt><dd class="text">${esc(w.solution)}</dd>${w.result_note?`<dt>Ghi chú</dt><dd class="text">${esc(w.result_note)}</dd>`:""}</dl></section>`:""}
+    </div><div>
+      <section class="panel"><h2>Lịch sử</h2><ul class="tl">${[...w.history].reverse().map(h=>`<li><b>${ACT[h.action]||esc(h.action)}</b>${h.note?`<div class="text">${esc(h.note)}</div>`:""}<small>${esc(h.actor_name)} · ${when(h.at)}</small></li>`).join("")}</ul></section>
+      ${w.mails?.length?`<section class="panel"><h2>Email thông báo</h2>${w.mails.map(m=>`<div class="mail"><span>${esc(m.to_addr)}<small>${ACT[m.event]||""} · ${when(m.sent_at||m.created_at)}${m.last_error?" · "+esc(m.last_error):""}</small></span>
+        <span style="white-space:nowrap">${badge(MAIL[m.status])} ${m.status==="failed"||(m.status==="pending"&&m.attempts)?`<button class="btn" data-m="${m.id}">Gửi lại</button>`:""}</span></div>`).join("")}</section>`:""}
+    </div></div>`,()=>{
+    document.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>DO[b.dataset.a](w,b));
+    document.querySelectorAll("[data-m]").forEach(b=>b.onclick=async()=>{ b.disabled=true; try{ await api(`/api/mail/${b.dataset.m}/retry`,{}); toast("Đang gửi lại email"); setTimeout(show,1500); }catch(e){ toast(e.message,true); b.disabled=false; } });
+  });
+}
+const DO={
+  async start(w,b){ b.disabled=true; try{ const r=await api(`/api/work-orders/${w.id}/start`,{}); r.warning?toast(r.warning,true):toast("Đã bắt đầu xử lý"); }catch(e){ toast(e.message,true); } show(); },
+  complete(w){ form("Báo hoàn thành "+w.code,w.zabbix_active?"Zabbix vẫn đang báo lỗi. Bạn vẫn báo hoàn thành được, quản lý sẽ được cảnh báo để kiểm tra.":"Quản lý sẽ kiểm tra rồi đóng phiếu.",
+      area("cause","Nguyên nhân","vd. đứt cáp quang tại hố ga số 3",true)+area("solution","Cách khắc phục","vd. hàn lại 2 mối quang, đo suy hao đạt",true)+area("note","Ghi chú","Vật tư đã dùng, việc cần theo dõi thêm"),
+      "Hoàn thành","act-res",async v=>{ await api(`/api/work-orders/${w.id}/complete`,v); toast("Đã báo hoàn thành"); show(); }); },
+  close(w,b,confirm_active=false){
+    (async()=>{ b.disabled=true; try{ await api(`/api/work-orders/${w.id}/close`,{confirm_active}); toast("Đã đóng phiếu "+w.code); show(); }
+      catch(e){ b.disabled=false; if(e.code!=="zabbix_active"){ toast(e.message,true); show(); return; }
+        form("Zabbix vẫn báo lỗi",e.message+" Nếu đóng, lịch sử phiếu sẽ ghi rằng bạn đã được cảnh báo.","","Vẫn đóng phiếu","act-bad",
+          async()=>{ await api(`/api/work-orders/${w.id}/close`,{confirm_active:true}); toast("Đã đóng phiếu "+w.code); show(); }); } })(); },
+  reopen(w){ form("Mở lại phiếu "+w.code,`Phiếu quay về Đang xử lý, ${w.assignee_name} sẽ nhận email.`,area("reason","Lý do","vd. tuyến vẫn mất gói 5%",true),"Mở lại","act-ack",
+      async v=>{ await api(`/api/work-orders/${w.id}/reopen`,v); toast("Đã mở lại phiếu"); show(); }); },
+  async assign(w){ const o=await api("/api/work-orders/options");
+    form(w.assignee_id?"Đổi người xử lý":"Giao phiếu",w.assignee_id?`${w.assignee_name} sẽ không xem được phiếu này nữa. Phiếu quay về Đã giao.`:"Nhân viên được giao sẽ nhận email.",
+      `<label class="field">Người xử lý${staffSel(o.staff,w.assignee_id)}</label>
+       <label class="field"><span>Hạn xử lý <small>(để trống: ${w.due_at?"giữ "+when(w.due_at):"không đặt hạn"})</small></span><input type="datetime-local" name="due"></label>
+       <label class="field"><span>Ghi chú <small>(không bắt buộc)</small></span><input name="note" maxlength="500"></label>`,"Giao phiếu","act-add",
+      async v=>{ await api(`/api/work-orders/${w.id}/assign`,{assignee_id:+v.assignee_id,due_at:dueTs(v.due),note:v.note}); toast("Đã giao phiếu"); show(); }); },
+};
+
+// ── Nhân viên (quản lý) ──
+async function viewUsers(){
+  const us=await api("/api/users");
+  draw(`<div class="bar"><h1>Nhân viên</h1><button class="act act-add" id="b-user">Thêm tài khoản</button></div>
+    <div class="wrap"><table class="cards"><thead><tr><th>Họ tên</th><th>Vai trò</th><th>Trạng thái</th><th>Phiếu đang giữ</th><th></th></tr></thead><tbody>${us.map(u=>`<tr>
+      <td>${esc(u.name)}<small>${esc(u.email)}</small></td><td>${ROLE[u.role]}</td><td>${u.active?badge(["Hoạt động","#22C55E"]):badge(["Đã khoá","#EF4444"])}</td>
+      <td>${u.open_work_orders||""}</td><td><button class="btn" data-pw="${u.id}">Đặt lại mật khẩu</button> ${u.id===ME.id?"":`<button class="btn" data-lock="${u.id}">${u.active?"Khoá":"Mở khoá"}</button>`}</td></tr>`).join("")}</tbody></table></div>`,()=>{
+    const by=id=>us.find(u=>u.id===+id);
+    $("#b-user").onclick=()=>form("Thêm tài khoản","Đưa mật khẩu ban đầu cho người dùng; họ có thể tự đổi sau khi đăng nhập.",
+      `<label class="field">Họ tên<input name="name" maxlength="80" required></label><label class="field">Email<input name="email" type="email" maxlength="254" required></label>
+       <label class="field">Vai trò<select name="role"><option value="staff">Nhân viên</option><option value="manager">Quản lý</option></select></label>
+       <label class="field">Mật khẩu ban đầu<input name="password" minlength="10" maxlength="128" autocomplete="new-password" required><small>Ít nhất 10 ký tự</small></label>`,
+      "Thêm","act-add",async v=>{ await api("/api/users",v); toast("Đã thêm "+v.name); show(); });
+    document.querySelectorAll("[data-pw]").forEach(b=>b.onclick=()=>{ const u=by(b.dataset.pw); form("Đặt lại mật khẩu","Mọi phiên đăng nhập của "+u.name+" sẽ bị huỷ.",
+      `<label class="field">Mật khẩu mới<input name="password" minlength="10" maxlength="128" autocomplete="new-password" required><small>Ít nhất 10 ký tự</small></label>`,"Đặt lại","act-ack",
+      async v=>{ await api("/api/users/"+u.id,v,"PATCH"); toast("Đã đặt lại mật khẩu cho "+u.name); }); });
+    document.querySelectorAll("[data-lock]").forEach(b=>b.onclick=()=>{ const u=by(b.dataset.lock);
+      form((u.active?"Khoá ":"Mở khoá ")+u.name,u.active?"Người này bị đăng xuất ngay và không đăng nhập lại được."+(u.open_work_orders?` Còn ${u.open_work_orders} phiếu đang giữ, hãy giao cho người khác.`:""):"Người này đăng nhập lại được bằng mật khẩu cũ.",
+        "",u.active?"Khoá tài khoản":"Mở khoá",u.active?"act-bad":"act-add",async()=>{ await api("/api/users/"+u.id,{active:!u.active},"PATCH"); toast(u.active?"Đã khoá "+u.name:"Đã mở khoá "+u.name); show(); }); });
+  });
+}
+
+// ── Điều hướng ──
+function draw(html,bind){ if(html===shown) return; shown=html; $("#page").innerHTML=html; bind?.(); }   // dữ liệu không đổi thì không vẽ lại
+function go(url){ history.pushState(null,"",url); shown=""; scrollTo(0,0); show(); }
+let turn=0;
+async function show(){
+  const q=new URLSearchParams(location.search), id=q.get("id"), tab=q.get("tab"), mgr=ME.role==="manager", mine=++turn;
+  $("#nav").innerHTML=[["/phieu",mgr?"Tất cả phiếu":"Phiếu của tôi",!tab],...(mgr?[["/phieu?tab=nhan-vien","Nhân viên",tab==="nhan-vien"]]:[]),["/","NOC Dashboard",false]]
+    .map(([h,t,on])=>`<a href="${h}" ${on?'aria-current="page"':""}>${t}</a>`).join("");
+  try{ id?await viewDetail(id):tab==="nhan-vien"&&mgr?await viewUsers():await viewList(); }
+  catch(e){ if(mine===turn&&e.status!==401) toast(e.message==="Failed to fetch"?"Mất kết nối máy chủ, đang thử lại":e.message,true); }
+}
+addEventListener("popstate",()=>{ shown=""; show(); });
+document.addEventListener("click",e=>{ const a=e.target.closest("a[href^='/phieu']"); if(a&&!e.metaKey&&!e.ctrlKey&&e.button===0){ e.preventDefault(); go(a.getAttribute("href")); } });
+$("#b-out").onclick=async()=>{ await fetch("/api/logout",{method:"POST"}); location.href="/login?next=/phieu"; };
+$("#b-pw").onclick=()=>form("Đổi mật khẩu","Các thiết bị khác đang đăng nhập tài khoản này sẽ bị đăng xuất.",
+  `<label class="field">Mật khẩu hiện tại<input name="current" type="password" autocomplete="current-password" required></label>
+   <label class="field">Mật khẩu mới<input name="new" type="password" minlength="10" maxlength="128" autocomplete="new-password" required><small>Ít nhất 10 ký tự</small></label>`,
+  "Đổi mật khẩu","act-add",async v=>{ await api("/api/me/password",v); toast("Đã đổi mật khẩu"); });
+(async()=>{
+  ME=(await api("/api/me")).user; if(!ME) return toLogin();
+  $("#b-pw").textContent=`${ME.name} · ${ROLE[ME.role]}`; mountBell($("#bell"));
+  const ev=new URLSearchParams(location.search).get("new");
+  if(ev&&ME.role==="manager"){ history.replaceState(null,"","/phieu"); await show(); createForm(ev); } else await show();
+  setInterval(()=>{ if(!document.hidden&&!$("#dlg").open&&!["SELECT","INPUT"].includes(document.activeElement?.tagName)) show(); },10000);
+})();
+</script>
+</body>
+</html>

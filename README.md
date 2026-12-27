@@ -3,7 +3,7 @@
 **Mô hình thử nghiệm hệ thống NMS giám sát và cảnh báo sự cố mạng.** Đây là phần demo (Chương 4 và 5) của đề tài
 *“Nghiên cứu tổng quan hạ tầng mạng viễn thông và ứng dụng hệ thống NMS trong giám sát, cảnh báo sự cố mạng tại Trung tâm Hạ tầng VNPT”*.
 
-Hệ thống tự động giám sát 11 thiết bị mạng mô phỏng (Core, MAN-E, OLT, LSW, BTS) ở **Nha Trang, Ninh Hòa và Vạn Giã**. Khi phát hiện sự cố, nó gửi cảnh báo qua **SMS, Email, Telegram** theo mức độ nghiêm trọng, và báo lại khi sự cố đã được khắc phục. Toàn bộ chạy bằng Docker trên một máy tính.
+Hệ thống tự động giám sát 11 thiết bị mạng mô phỏng (Core, MAN-E, OLT, LSW, BTS) ở **Nha Trang, Ninh Hòa và Vạn Giã**. Khi phát hiện sự cố, nó gửi cảnh báo qua **SMS, Email, Telegram** theo mức độ nghiêm trọng, và báo lại khi sự cố đã được khắc phục. Quản lý giao việc cho nhân viên bằng **phiếu xử lý sự cố**, có email và chuông thông báo ở từng bước. Toàn bộ chạy bằng Docker trên một máy tính.
 
 ```
  Thiết bị mạng mô phỏng (11 container · Core / MAN-E / OLT, LSW, BTS + GPON)
@@ -51,8 +51,11 @@ make up                  # lần đầu: tạo .env từ .env.example kèm GATEW
                          # SMS chạy giả lập, Email vào Mailpit
                          # (đừng tự cp .env.example .env trước: make up sẽ bỏ qua bước tạo token)
 make bootstrap           # tự cấu hình Zabbix: template, 11 thiết bị, trigger, kênh gửi, leo thang
-make test-alert          # gửi thử 1 cảnh báo giả qua các kênh
+make create-manager      # tạo tài khoản quản lý đầu tiên, tự nhập mật khẩu (hệ thống không có mật khẩu mặc định)
+make test-alert          # gửi thử 1 cảnh báo giả qua các kênh, rồi tự báo khắc phục sau 3 giây
 ```
+
+Muốn thử nhanh: `make create-demo` tạo 1 quản lý và 2 nhân viên demo, mật khẩu ngẫu nhiên **chỉ in ra một lần**. Quên thì đặt lại bằng `make set-password`.
 
 Sau khoảng 2–3 phút, các thiết bị xuất hiện màu xanh trên NOC Dashboard và trong Zabbix.
 
@@ -62,6 +65,11 @@ Sau khoảng 2–3 phút, các thiết bị xuất hiện màu xanh trên NOC Da
 | `make bootstrap` | Cấu hình lại Zabbix; chạy nhiều lần không sao |
 | `make reset` | Xóa sạch cấu hình NetGuard trong Zabbix rồi tạo lại |
 | `make logs` | Xem log Alert Gateway, kể cả tin SMS giả lập |
+| `make create-manager` · `make create-demo` | Tạo tài khoản quản lý · tạo 3 tài khoản demo |
+| `make set-password` | Đặt lại mật khẩu một tài khoản |
+| `make token` | Đổi `GATEWAY_TOKEN` ở cả Gateway lẫn Zabbix |
+| `make backup` | Sao lưu dữ liệu Gateway ra `backups/` (Gateway cũng tự sao lưu trước mỗi lần nâng cấp database) |
+| `make test` | Chạy test của Gateway: build và khởi động thật với database trống, database cũ, rồi chạy pytest |
 | `make down` | Tắt hệ thống, giữ dữ liệu |
 | `make clean` | Tắt và xóa toàn bộ dữ liệu |
 
@@ -71,11 +79,12 @@ Sau khoảng 2–3 phút, các thiết bị xuất hiện màu xanh trên NOC Da
 
 | Giao diện | Địa chỉ | Đăng nhập |
 |---|---|---|
-| **NOC Dashboard**: màn hình trực ca | http://localhost:8000 | không cần |
+| **NOC Dashboard**: màn hình trực ca | http://localhost:8000 | xem tự do; thao tác phải đăng nhập |
+| **Phiếu xử lý sự cố** | http://localhost:8000/phieu | tài khoản quản lý hoặc nhân viên |
 | **Zabbix**: hệ thống NMS | http://localhost:8080 | `Admin` / `zabbix` (chữ **A** hoa) |
 | **Mailpit**: hộp thư nhận email cảnh báo | http://localhost:8025 | không cần |
 | **Grafana**: dashboard tùy biến | http://localhost:3000 | `admin` / `admin` |
-| Bảng phiếu sự cố · API | http://localhost:8000/alerts · http://localhost:8000/docs | không cần |
+| Nhật ký sự cố từ Zabbix · API | http://localhost:8000/alerts · http://localhost:8000/docs | không cần |
 
 ### 2.1. NOC Dashboard (http://localhost:8000)
 
@@ -83,27 +92,27 @@ Trang tự cập nhật mỗi 5 giây, với các khối từ trên xuống:
 
 | Khối | Hiển thị |
 |---|---|
-| Thanh chỉ số | Số thiết bị hoạt động, sự cố đang mở, số SMS/Email/Telegram đã gửi trong ngày, MTTR |
-| Bảng sự cố | Thanh xanh khi bình thường. Khi có lỗi: bảng đỏ lớn, mỗi sự cố một thẻ gồm mức độ, tên máy, đồng hồ đếm thời gian, kênh đã gửi, nút **🔧 Đang khắc phục sự cố**; sau khi bấm thì hiện tên người xử lý và nút **✅ Đã khắc phục sự cố** |
+| Thanh chỉ số | Số thiết bị hoạt động, sự cố đang mở, số email đã gửi trong ngày, MTTR |
+| Bảng sự cố | Thanh xanh khi bình thường. Khi có lỗi: bảng đỏ lớn, mỗi sự cố một thẻ gồm mức độ, tên máy, đồng hồ đếm thời gian, kênh đã gửi, nút **🔧 Đang khắc phục sự cố**; sau khi bấm thì hiện tên người xử lý và nút **✅ Đã khắc phục sự cố**. Quản lý có thêm nút **Tạo phiếu** để giao việc |
 | Cửa sổ báo động | Bật toàn màn hình khi có sự cố mới mức MAJOR hoặc CRITICAL |
 | Bản đồ Khánh Hòa + Nhật ký gửi cảnh báo | Bản đồ: trạm xanh/đỏ; tuyến cáp xanh (tốt), cam (quá tải), đỏ nét đứt (đứt); nút chuyển nhanh **Toàn vùng / Nha Trang / Ninh Hòa / Vạn Giã**; OLT hiện số ONU online; bấm vào trạm để xem chi tiết. Nhật ký: mỗi sự cố và khắc phục ghi rõ kênh đã gửi, kết quả, độ trễ |
 | Sơ đồ mạng lưới · vị trí sự cố | Sơ đồ logic Core → MAN-E → truy nhập (như Hình 6.3 của báo cáo), ghi cổng ở hai đầu mỗi tuyến. Khi có sự cố: điểm lỗi được đánh số ①②, tuyến đứt/thiết bị hỏng tô đỏ, thiết bị mất dịch vụ phía sau tô vàng. Bên phải là **Điều phối hiện trường**: trạm cần đến, địa chỉ, cổng cần kiểm tra, việc cần làm, phạm vi ảnh hưởng, nút *Chỉ đường* và *Sao chép phiếu* (dán vào Zalo/SMS gửi kỹ thuật viên) |
 | Lưu lượng 15 phút | Biểu đồ chiều xuống của 10 tuyến, có vạch ngưỡng 50 Mbps |
 | Tốc độ realtime | Mỗi tuyến một thẻ gọn với 2 thanh mức sử dụng (vạch đỏ là ngưỡng). Bấm vào thẻ: cửa sổ chi tiết có 2 đồng hồ kim, trung bình/đỉnh 15 phút, đồ thị lưu lượng, hai đầu tuyến |
 | Thiết bị | Mỗi thiết bị một thẻ gọn: trạng thái, CPU, RAM, ping, chấm màu từng cổng. Bấm vào thẻ: cửa sổ chi tiết có uptime, đồ thị CPU/RAM, bảng cổng (nối tới thiết bị nào, lưu lượng), sự cố đang mở |
-| Sự cố đang diễn ra + Email nhận cảnh báo | Danh sách sự cố; thêm/xoá email người nhận ngay trên dashboard (cộng thêm `SMTP_TO` trong `.env`) |
+| Sự cố đang diễn ra + Email nhận cảnh báo | Danh sách sự cố; quản lý thêm/xoá email người nhận ngay trên dashboard (cộng thêm `SMTP_TO` trong `.env`). Người khác không thấy danh sách email |
 
 **Quy trình xử lý sự cố**
 
 1. **Sự cố:** Zabbix phát hiện lỗi, Gateway gửi email `SỰ CỐ` (và SMS/Telegram theo mức độ) tới mọi người nhận.
-2. **🔧 Đang khắc phục sự cố:** kỹ thuật viên bấm nút, nhập tên và ghi chú. Hệ thống ACK sự cố trong Zabbix (dừng leo thang) và gửi email `ĐANG KHẮC PHỤC` có tên người xử lý.
+2. **🔧 Đang khắc phục sự cố:** kỹ thuật viên đăng nhập, bấm nút và nhập ghi chú; tên lấy từ tài khoản. Hệ thống ACK sự cố trong Zabbix (dừng leo thang) và gửi email `ĐANG KHẮC PHỤC` có tên người xử lý.
 3. **✅ Đã khắc phục sự cố:** sửa xong, kỹ thuật viên bấm nút. Hệ thống đóng sự cố trong Zabbix, Zabbix báo về và Gateway gửi email `ĐÃ KHẮC PHỤC` có dòng *Người sửa*. Nếu lỗi thật vẫn còn, Zabbix mở sự cố mới và cảnh báo lại (đã thử: khoảng 18 giây với sự cố mất kết nối).
 
 Nếu không ai bấm nút, sự cố vẫn tự đóng khi Zabbix thấy thiết bị hoạt động lại, như trước đây.
 
 **Tạo sự cố demo (trình diễn nhanh)**
 
-Nút **⚡ Tạo sự cố demo** ở góc trên dashboard: chọn tuyến (hoặc *Ngẫu nhiên*) rồi bấm **Gây sự cố**. Gateway tắt thật cổng đầu tuyến trên thiết bị mô phỏng và yêu cầu Zabbix kiểm tra ngay ("Execute now") thay vì chờ chu kỳ poll 30 giây. Sau khoảng 3 giây SMS/Email đã gửi, khoảng 5 giây cửa sổ báo động bật lên; mọi bước từ Zabbix trở đi là luồng thật. Bấm **Đang khắc phục** rồi **Đã khắc phục** trên sự cố: cổng được nối lại và sự cố đóng, Zabbix không mở lại. Nút **Khôi phục tất cả** trong hộp thoại nối lại mọi tuyến.
+Đăng nhập bằng tài khoản quản lý, nút **⚡ Tạo sự cố demo** hiện ở góc trên dashboard: chọn tuyến (hoặc *Ngẫu nhiên*) rồi bấm **Gây sự cố**. Gateway tắt thật cổng đầu tuyến trên thiết bị mô phỏng và yêu cầu Zabbix kiểm tra ngay ("Execute now") thay vì chờ chu kỳ poll 30 giây. Sau khoảng 3 giây SMS/Email đã gửi, khoảng 5 giây cửa sổ báo động bật lên; mọi bước từ Zabbix trở đi là luồng thật. Bấm **Đang khắc phục** rồi **Đã khắc phục** trên sự cố: cổng được nối lại và sự cố đóng, Zabbix không mở lại. Nút **Khôi phục tất cả** trong hộp thoại nối lại mọi tuyến.
 
 - Cần `DEMO_TOKEN` trong `.env` (`make up` tự sinh khi tạo `.env`); để trống thì nút bị ẩn.
 - Thiết bị chỉ nhận lệnh từ IP gateway, đúng token, và chỉ bật/tắt cổng dữ liệu `eth1`–`eth9` (`lab/device/ctl.cgi`).
@@ -131,10 +140,58 @@ Giao diện tiếng Việt: biểu tượng người dùng (góc dưới trái) 
 
 ### 2.3. Mailpit (http://localhost:8025)
 
-Hộp thư giả lập: mọi email cảnh báo đều vào đây, không gửi ra Internet.
+Hộp thư giả lập: mọi email cảnh báo và email của phiếu đều vào đây, không gửi ra Internet.
 - Tiêu đề thư có dạng `[NetGuard][MỨC] SỰ CỐ / ĐÃ KHẮC PHỤC: thiết bị - sự cố`.
 - Dùng ô tìm kiếm để lọc, ví dụ `CRITICAL` hoặc `olt-nh01`. Nút **Xóa** để dọn hộp thư trước khi demo.
 - Nếu Chrome đang **tự dịch trang**, nội dung thư sẽ bị dịch sai và dính thành một dòng. Hãy tắt dịch cho trang này.
+
+### 2.4. Phiếu xử lý sự cố (http://localhost:8000/phieu)
+
+| Vai trò | Làm được |
+|---|---|
+| **Quản lý** | Xem mọi phiếu, lọc theo trạng thái / mức độ / nhân viên; tạo phiếu (từ cảnh báo Zabbix hoặc thủ công); giao và đổi người xử lý; đóng hoặc mở lại phiếu; quản lý tài khoản |
+| **Nhân viên** | Chỉ xem và cập nhật phiếu được giao cho mình |
+
+```
+Mới tạo → Đã giao → Đã xem → Đang xử lý → Hoàn thành → Đã đóng
+                                  ▲            │
+                                  └─ Mở lại ───┘  (quản lý, phải ghi lý do)
+```
+
+- Nhân viên mở phiếu lần đầu thì phiếu tự chuyển **Đã xem**. **Hoàn thành** bắt buộc nhập nguyên nhân và cách khắc phục.
+- **Bắt đầu xử lý** đồng thời xác nhận (ACK) sự cố trong Zabbix để dừng leo thang. Zabbix không phản hồi thì phiếu vẫn chuyển trạng thái và giao diện báo lại.
+- Zabbix báo khắc phục thì phiếu chỉ ghi lịch sử và báo chuông; quản lý vẫn phải đóng phiếu. Nếu đóng khi Zabbix còn báo lỗi, hệ thống bắt xác nhận thêm một lần.
+- Đổi người xử lý thì phiếu quay về **Đã giao** và người cũ không xem được phiếu nữa.
+- Mỗi sự cố chỉ có một phiếu chưa đóng. Tổng thời gian xử lý chỉ tính lúc ở **Đang xử lý**, không tính thời gian chờ quản lý duyệt.
+
+| Sự kiện | Email | Chuông |
+|---|---|---|
+| Giao phiếu, đổi người | Nhân viên được giao, quản lý | Nhân viên được giao, quản lý, người cũ |
+| Đã xem | – | Quản lý |
+| Hoàn thành | Quản lý, nhân viên | Quản lý, nhân viên |
+| Mở lại, đóng phiếu | Nhân viên | Nhân viên |
+| Zabbix báo khắc phục hoặc lỗi lại | – | Quản lý, nhân viên |
+
+“Quản lý” là người giao phiếu; nếu tài khoản đó bị khoá thì gửi cho mọi quản lý còn hoạt động.
+
+**Email gửi lỗi** không ảnh hưởng phiếu. Gateway tự gửi lại sau 30 giây, 1, 2, 4… phút, tối đa 8 lần, và ghi lỗi vào `make logs`. Quản lý xem trạng thái từng thư và bấm **Gửi lại** ở trang chi tiết phiếu. Email cảnh báo sự cố cũng được gửi lại theo cách này.
+
+### 2.5. Cho máy khác trong mạng nội bộ mở phiếu
+
+Mặc định chỉ máy đang chạy hệ thống mở được. Muốn mở bằng điện thoại hoặc máy khác cùng mạng, ví dụ máy này có IP `192.168.1.20`:
+
+1. **Đổi mật khẩu mặc định trước.** `BIND_ADDR` áp dụng cho *mọi* giao diện, gồm cả Zabbix (`Admin`/`zabbix`), Grafana (`admin`/`admin`) và Mailpit (không có mật khẩu, ai cũng đọc được thư).
+2. Sửa `.env`:
+   ```
+   BIND_ADDR=0.0.0.0
+   GATEWAY_ALLOWED_HOSTS=localhost,127.0.0.1,::1,alert-gateway,192.168.1.20
+   APP_BASE_URL=http://192.168.1.20:8000
+   NOC_PASSWORD=<mật khẩu chung để mở dashboard>
+   ```
+   Có `NOC_PASSWORD` thì trình duyệt hỏi mật khẩu chung (tên `NOC_USER`) trước, sau đó mới tới trang đăng nhập tài khoản.
+3. Chạy `docker compose up -d`. Link trong email từ lúc này dùng địa chỉ mới.
+
+Chỉ dùng trong mạng nội bộ tin cậy: kết nối là HTTP, mật khẩu không được mã hoá trên đường truyền. Đừng mở cổng này ra Internet; cần truy cập từ xa thì dùng VPN hoặc đặt sau máy chủ HTTPS.
 
 ---
 
@@ -317,10 +374,13 @@ Sửa file `.env` rồi chạy `docker compose up -d alert-gateway`.
 3. Mở `https://api.telegram.org/bot<TOKEN>/getUpdates` để lấy `chat.id` (nhóm có dạng `-100…`).
 4. Điền `TELEGRAM_BOT_TOKEN` và `TELEGRAM_CHAT_ID`.
 
-**Email.** Mặc định gửi vào Mailpit. Để gửi qua Gmail, điền:
-- `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, `SMTP_SECURITY=starttls`
-- `SMTP_USER` = địa chỉ Gmail, `SMTP_PASSWORD` = *App Password* của Google
-- `SMTP_TO` = các địa chỉ nhận, cách nhau dấu phẩy
+**Email.** Mặc định gửi vào Mailpit; hệ thống không tự chuyển sang SMTP thật. Khi chuyển, thư sẽ tới **người thật**, nên trước đó hãy kiểm tra danh sách email nhận trên dashboard và email của từng tài khoản. Với Gmail, điền vào `.env`:
+- `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, `SMTP_SECURITY=starttls` (máy chủ dùng cổng 465 thì `SMTP_SECURITY=ssl`)
+- `SMTP_USER` = địa chỉ Gmail, `SMTP_PASSWORD` = *App Password* của Google (cần bật xác minh 2 bước), `SMTP_FROM` = cùng địa chỉ Gmail
+- `SMTP_TO` = các địa chỉ luôn nhận email **cảnh báo**, cách nhau dấu phẩy. Email của phiếu chỉ gửi cho người liên quan
+- `APP_BASE_URL` = địa chỉ người nhận mở được, dùng cho link trong thư (xem mục 2.5)
+
+Quay về Mailpit: đặt lại `SMTP_HOST=mailpit`, `SMTP_PORT=1025`, `SMTP_SECURITY=none`, xoá `SMTP_USER` và `SMTP_PASSWORD`. Không đưa `.env` lên git.
 
 **SMS**
 - `SMS_MODE=mock`: không gửi thật, chỉ ghi log (`make logs`).
@@ -352,7 +412,7 @@ Lưu ý:
 VNPT-NetGuard/
 ├── docker-compose.yml           # Toàn bộ hệ thống (phần thiết bị sinh từ topology)
 ├── .env.example                 # Mẫu cấu hình: token, Telegram, SMTP, SMS, thời gian leo thang
-├── Makefile                     # up | bootstrap | reset | logs | test-alert | down | clean
+├── Makefile                     # up | bootstrap | create-manager | create-demo | backup | logs | down | clean
 ├── lab/
 │   ├── topology.json            # Thiết bị, vị trí, đấu nối, ONU — nguồn duy nhất
 │   ├── gen_compose.py           # Sinh phần thiết bị trong docker-compose.yml
@@ -366,10 +426,16 @@ VNPT-NetGuard/
 │   └── netguard-webhook.js      # Script media type Webhook
 ├── alert-gateway/
 │   ├── routing.yaml             # Ma trận mức độ → kênh, leo thang, ngưỡng chống nhiễu
+│   ├── migrations/              # Nâng cấp database (tự chạy khi khởi động, tự sao lưu trước)
 │   ├── tests/                   # Test hồi quy (golden) + unit test: pytest
 │   └── app/
 │       ├── main.py              # Nối thành phần + route: webhook, ACK, NOC API, /alerts
 │       ├── pipeline.py          # Xử lý cảnh báo: chống nhiễu → phiếu → phân kênh → gửi
+│       ├── auth.py              # Tài khoản, vai trò, đăng nhập
+│       ├── workorders.py        # Phiếu xử lý: trạng thái, quyền, lịch sử
+│       ├── notify.py            # Ai được báo gì: chuông + email
+│       ├── mailer.py            # Hàng đợi email, tự gửi lại khi lỗi
+│       ├── migrate.py · cli.py  # Nâng cấp database · lệnh tạo tài khoản, sao lưu
 │       ├── models.py            # Payload webhook từ Zabbix
 │       ├── noc.py               # Dữ liệu realtime từ Zabbix API (cache dùng chung)
 │       ├── correlator.py        # Trùng lặp, flapping, alarm storm
@@ -379,7 +445,7 @@ VNPT-NetGuard/
 │       ├── formatter.py         # Nội dung tin Telegram, Email, SMS
 │       ├── views.py             # Trang /alerts
 │       ├── channels/            # telegram.py · email.py · sms.py (+ retry)
-│       └── static/noc.html      # Giao diện NOC Dashboard
+│       └── static/              # noc.html (dashboard) · phieu.html (phiếu) · login.html · ui.css · bell.js
 ├── grafana/provisioning/        # Tự kết nối Grafana với Zabbix
 ├── scenarios/run.py             # Kịch bản thử nghiệm và đo thời gian
 └── results/                     # ket-qua-thu-nghiem.csv
@@ -400,6 +466,10 @@ VNPT-NetGuard/
 | Bản đồ không có nền | Cần Internet để tải nền bản đồ Esri. |
 | Email trong Mailpit lộn xộn, dính một dòng | Chrome đang tự dịch trang. Tắt dịch cho trang này. |
 | Không nhận Telegram | Kiểm tra `TELEGRAM_BOT_TOKEN`/`TELEGRAM_CHAT_ID` và xem `make logs`. Bot phải được thêm vào nhóm. |
+| Bấm nút mà bị báo cần đăng nhập, hoặc chưa có tài khoản | `make create-manager` để tạo quản lý đầu tiên; tài khoản nhân viên do quản lý thêm ở trang **Nhân viên**. |
+| Đăng nhập báo sai quá nhiều lần | Chờ 15 phút (giới hạn 5 lần sai cho mỗi email), hoặc nhờ quản lý kiểm tra lại tài khoản. |
+| Zabbix không gửi được cảnh báo, log ghi 401 hoặc 503 | Token hai bên lệch nhau hoặc còn để giá trị mẫu. Chạy `make token`. |
+| Link trong email không mở được từ máy khác | Đặt `APP_BASE_URL` theo mục 2.5. |
 | Muốn xem tin SMS giả lập | `make logs`, tìm dòng `[SMS MOCK]`. |
 
 ---
@@ -443,7 +513,7 @@ VNPT-NetGuard/
 | 4.5 Kịch bản và bảng kết quả | `scenarios/run.py` → `results/ket-qua-thu-nghiem.csv` |
 | 5.1.1 Tập trung hóa cảnh báo | Alert Gateway |
 | 5.1.2 Giảm cảnh báo trùng, alarm storm | `correlator.py` |
-| 5.1.3 Tự động tạo phiếu sự cố | `store.py`, `/api/tickets`, `/alerts` |
+| 5.1.3 Tự động tạo phiếu sự cố, phân công xử lý | `store.py`, `/alerts`; `workorders.py`, `/phieu` |
 | 5.1.4 Phân kênh theo mức độ | `routing.yaml` |
 
 ---

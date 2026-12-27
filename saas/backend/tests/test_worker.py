@@ -114,6 +114,25 @@ async def test_notifier_delivers_and_retries(client, sessions):
     assert rows == {"hook": "sent:1", "crit-only": "pending:1"}  # lỗi 500 -> chờ retry
 
 
+async def test_telegram_token_never_reaches_db_or_log(client, sessions, capsys):
+    from app.core.logging import setup_logging
+    tok = "7012345678:AAHabcdefghijklmnopqrstuvwxyz"
+    h = await register(client, "tg@vnpt.vn")
+    ch = (await client.post("/api/v1/channels", headers=h, json={
+        "name": "tg", "kind": "telegram", "config": {"bot_token": tok, "chat_id": "1"}})).json()
+    await client.post(f"/api/v1/channels/{ch['id']}/test", headers=h)
+    setup_logging()
+    async with httpx.AsyncClient(transport=httpx.MockTransport(lambda _: httpx.Response(401))) as http:
+        async with sessions() as s:
+            [job] = await claim_notifications(s, 10)
+        async with sessions() as s:
+            assert not await deliver(s, http, job, max_attempts=3)
+    [(err,)] = await _rows(sessions, "SELECT last_error FROM notifications")
+    out = capsys.readouterr().out
+    assert "401" in err and "notification failed" in out
+    assert tok not in err and tok not in out
+
+
 async def test_tcp_probe_against_real_socket():
     server = await asyncio.start_server(lambda r, w: w.close(), "127.0.0.1", 0)
     port = server.sockets[0].getsockname()[1]
