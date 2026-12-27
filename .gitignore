@@ -15,3 +15,6 @@ docs/*Bao_cao_thuc_tap*.pdf
 
 # File sinh ra khi build TypeScript
 *.tsbuildinfo
+
+# Cấu hình riêng của Claude Code trên máy
+.claude/
