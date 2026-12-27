@@ -5,7 +5,7 @@
 name: netguard
 
 x-device: &device
-  image: netguard/lab-device:latest   # được build 1 lần bởi core-rt01
+  image: netguard/lab-device:latest   # được build 1 lần bởi core-nt01
   pull_policy: never
   cap_add: [NET_ADMIN]          # cho phép "ip link set down" để mô phỏng down cổng
   cpus: 1.0                     # 100% CPU thiết bị = 1 core
@@ -103,7 +103,7 @@ services:
 
   # ─────────── Thiết bị mạng mô phỏng – Nha Trang / Ninh Hòa / Vạn Giã (xem lab/topology.json) ───────────
   #  core-nt01 ─┬─ agg-nt01 (POP Nha Trang) ─┬─ olt-nt01 · asw-vl01 (Vĩnh Lương)
-  #             └─ agg-nh01 (POP Ninh Hòa)  ─┬─ olt-nh01 · asw-nd01 (Ninh Diêm)
+  #             └─ agg-nh01 (POP Ninh Hòa)  ─┬─ olt-nh01 · asw-nd01 (Ninh Diêm) · bts-nh01 (Trạm BTS)
   #                                          └─ agg-vg01 (POP Vạn Giã) ─┬─ olt-vg01 · asw-dl01 (Đại Lãnh)
   # >>> DEVICES (sinh tự động bởi lab/gen_compose.py – không sửa tay)
   core-nt01:

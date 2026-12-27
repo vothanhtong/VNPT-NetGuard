@@ -1,5 +1,13 @@
 # Báo cáo kiểm tra bảo mật — VNPT-NetGuard
 
+> **Ghi chú cập nhật 27/12/2026.** Đây là kết quả kiểm tra ngày 11/12/2026; nội dung bên dưới giữ nguyên làm lịch sử. Từ đó đến nay đã thay đổi:
+>
+> - Xác nhận (ACK) và đóng sự cố trên dashboard bắt buộc đăng nhập bằng tài khoản, kể cả khi `NOC_PASSWORD` để trống. Tên người xử lý lấy từ tài khoản.
+> - Mỗi email chỉ được nhập sai mật khẩu 5 lần trong 15 phút. Mật khẩu băm bằng scrypt, phiên đăng nhập hết hạn sau 12 giờ.
+> - Yêu cầu thay đổi dữ liệu gửi từ trang web khác bị từ chối (chống CSRF).
+> - Bộ test có 148 bài, chạy bằng `make test`.
+> - V2 (mật khẩu mặc định của Zabbix, Grafana, Postgres, SNMP community) **vẫn chưa xử lý**, xem lỗi 9 trong `TODO.md`.
+
 Phạm vi: `alert-gateway/` (FastAPI), `docker-compose.yml`, `zabbix/bootstrap.py`,
 `grafana/provisioning/`, `scenarios/run.py`, `Makefile`, `.env.example`.
 Phương pháp: đọc mã, chạy thử, tái hiện từng lỗ hổng bằng test rồi sửa. Mỗi bản sửa đều có

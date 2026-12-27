@@ -1,4 +1,4 @@
-"""Chống nhiễu cảnh báo: trùng lặp, flapping, alarm storm (mục 2.4.3 & 5.1.2).
+"""Chống nhiễu cảnh báo: trùng lặp, flapping, alarm storm (mục 6.3.5 của báo cáo).
 
 Cửa sổ storm giữ trong RAM: gateway phải chạy đúng 1 process (xem Dockerfile).
 """

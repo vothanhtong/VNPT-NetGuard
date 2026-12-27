@@ -160,7 +160,7 @@ class Store:
             e["deliveries"] = by_event.get(e["id"], [])
         return events
 
-    # ---- tickets (mục 5.1.3: tự động tạo phiếu sự cố) ----
+    # ---- tickets (mục 6.3.5 của báo cáo: tự động tạo phiếu sự cố) ----
     def open_ticket(self, a, level: str) -> int:
         self._exec("INSERT OR IGNORE INTO tickets(event_id,host,trigger,level,opened_at) VALUES(?,?,?,?,?)",
                    (a.event_id, a.host, a.trigger, level, time.time()))

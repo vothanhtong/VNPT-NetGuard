@@ -1,5 +1,14 @@
 # VNPT-NetGuard: Phân tích kiến trúc và refactor Alert Gateway
 
+> **Ghi chú cập nhật 27/12/2026.** Tài liệu này ghi lại đợt refactor ngày 11/12/2026; nội dung bên dưới giữ nguyên làm lịch sử. Từ đó đến nay đã thay đổi:
+>
+> - Bộ test có 148 bài (lúc refactor là 15), chạy bằng `make test`.
+> - Gateway đã có tài khoản, đăng nhập và hai vai trò quản lý, nhân viên. Xác nhận (ACK) và đóng sự cố bắt buộc đăng nhập; xem dashboard vẫn tự do nếu chưa đặt `NOC_PASSWORD`.
+> - Đã thêm phiếu xử lý sự cố, chuông, hàng đợi email và nút “Tạo sự cố demo” (`auth.py`, `workorders.py`, `notify.py`, `mailer.py`, `demo.py`).
+> - `noc.html` hiện dài 1185 dòng, vẫn chưa tách module.
+> - `make up` tự sinh `GATEWAY_TOKEN` và `DEMO_TOKEN` ngẫu nhiên khi tạo `.env`.
+> - “Mục 4.5 của đề tài” ở bên dưới nay là mục 6.3.6 của báo cáo, “chức năng 5.1.2” là mục 6.3.5. Bảng đối chiếu đầy đủ ở README, mục 12.
+
 > Phạm vi: phần hệ thống giám sát của đề tài (Zabbix, `alert-gateway/`, `zabbix/`, `lab/`, `scenarios/`).
 > Thư mục `saas/` là sản phẩm riêng, có bộ test riêng, nên không nằm trong đợt này.
 

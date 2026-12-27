@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Chạy kịch bản thử nghiệm (mục 4.5) và đo thời gian phát hiện / nhận cảnh báo.
+"""Chạy kịch bản thử nghiệm (mục 6.3.6 của báo cáo) và đo thời gian phát hiện / nhận cảnh báo.
 
     python3 scenarios/run.py list
     python3 scenarios/run.py device-down            # KB1 + KB5 (khôi phục)
